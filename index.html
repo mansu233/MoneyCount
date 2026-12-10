@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoneyCount</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        /* 100% Full Screen Width Fix & Native Calendar Picker UI Tweaks */
+        body {
+            max-width: 100% !important;
+            margin: 0 !important;
+            width: 100% !important;
+            box-sizing: border-box;
+        }
+        /* Ensure native calendar inputs look great in dark theme context and force full touch trigger */
+        input[type="date"], input[type="datetime-local"] {
+            appearance: none;
+            -webkit-appearance: none;
+            background-color: #111;
+            color: #fff;
+            border: 1px solid #333;
+            padding: 10px;
+            font-family: inherit;
+            box-sizing: border-box;
+            border-radius: 0;
+            width: 100%;
+            cursor: pointer;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+            transform: scale(1.2);
+        }
+        /* Negative values styled in red */
+        .negative-value, .amount-negative, [data-negative="true"] {
+            color: #ff3b30 !important;
+        }
+
+        /* Bottom navigation bar */
+        #app { padding-bottom: 70px; }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            background: #000;
+            border-top: 2px solid #000;
+            z-index: 500;
+        }
+        .nav-btn {
+            flex: 1;
+            background: #000;
+            color: #ccc;
+            border: none;
+            border-right: 1px solid #333;
+            padding: 10px 4px;
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            line-height: 1.4;
+        }
+        .nav-btn:last-child { border-right: none; }
+        .nav-btn.active { background: #fff; color: #000; }
+
+        /* Page header inside sub-pages */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #000;
+        }
+        .page-header h2 { font-size: 1.1rem; margin: 0; }
+        .back-btn {
+            background: none;
+            border: 1px solid #000;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .page { display: none; }
+        .page.active-page { display: block; }
+
+        /* Lock screen (forced via .app-locked class on <html>, added synchronously pre-render) */
+        .app-locked #app { display: none !important; }
+        .app-locked #lock-screen { display: flex !important; }
+        #lock-error { color: #ff3b30; font-size: 0.85rem; margin-top: 6px; min-height: 1.2em; }
+
+        /* Budget progress bars */
+        .budget-bar-track { background: #eee; border-radius: 4px; height: 10px; overflow: hidden; }
+        .budget-bar-fill { height: 100%; }
+    </style>
+    <script>
+        // Runs before <body> renders so a locked app never flashes its contents.
+        (function() {
+            try {
+                if (localStorage.getItem('manskit_lock_password')) {
+                    document.documentElement.classList.add('app-locked');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <meta name="theme-color" content="#070916">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('Service Worker registered!'))
+        .catch(err => console.log('Service Worker registration failed: ', err));
+    });
+  }
+</script>
+
+</head>
+<body>
+    <!-- Password Lock Screen -->
+    <div id="lock-screen" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h2>🔒 MoneyCount Locked</h2>
+            <p>Enter your security password</p>
+            <input type="password" id="lock-pass-input" placeholder="Password">
+            <div id="lock-error"></div>
+            <button class="bw-btn" id="unlock-btn">Unlock</button>
+            <p data-app-version style="font-size:0.75rem; color:#888; margin-top:10px;"></p>
+            <button class="text-link-btn" id="forgot-pass-btn" style="margin-top:8px;">Forgot Password?</button>
+        </div>
+    </div>
+
+    <div id="app">
+        <header class="app-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <img src="logo.png" alt="MoneyCount logo" style="width:32px; height:32px; border-radius:8px;">
+                <div>
+                    <h1 class="logo" style="line-height:1;">MoneyCount</h1>
+                    <div style="font-size:0.75rem; font-weight:600; letter-spacing:1px; color:#555; line-height:1; margin-top:2px;">MoneyCount</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" data-modal="settings-modal">⚙️</button>
+            </div>
+        </header>
+
+        <!-- Dashboard Live Date & Time Display -->
+        <div id="dashboard-live-date" style="font-size: 0.85rem; font-weight: bold; margin-bottom: 12px; color: #333; border-bottom: 1px dashed #000; padding-bottom: 6px;">
+            📅 Date & Time: Loading...
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="search-filter-wrapper">
+            <input type="text" id="global-search" placeholder="Search notes, dates, amounts...">
+            <select id="search-filter-type">
+                <option value="all">All Types</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+                <option value="transfer">Transfer</option>
+            </select>
+        </div>
+
+        <!-- ==================== DASHBOARD PAGE ==================== -->
+        <main id="page-dashboard" class="page active-page">
+
+            <!-- MONEY ACCOUNTS SECTION -->
+            <section class="dashboard-section">
+                <div class="section-header">
+                    <h2>MONEY ACCOUNTS</h2>
+                    <span id="account-count">0 accounts</span>
+                </div>
+                <div id="accounts-list" class="vertical-list"></div>
+                <button class="text-link-btn" data-toggle="accounts">Show All Accounts</button>
+                <div class="inline-actions">
+                    <button class="bw-btn" data-modal="add-account-modal">+ Add Account</button>
+                </div>
+            </section>
+            <hr class="bw-divider">
+
+            <!-- RECENT TRANSACTIONS PREVIEW (last 5) -->
+            <section class="dashboard-section">
+                <div class="section-header">
+                    <h2>RECENT TRANSACTIONS</h2>
+                    <span id="tx-count">0 records</span>
+                </div>
+                <div id="dashboard-tx-list" class="vertical-list"></div>
+                <button class="text-link-btn" data-page="transactions">View All Transactions →</button>
+                <div class="inline-actions">
+                    <button class="bw-btn" data-modal="add-tx-modal">+ Add Transaction</button>
+                </div>
+            </section>
+            <hr class="bw-divider">
+
+            <!-- WEALTH PREVIEW -->
+            <section class="dashboard-section">
+                <div class="section-header">
+                    <h2>WEALTH & ASSETS</h2>
+                </div>
+                <div id="dashboard-wealth-list" class="vertical-list"></div>
+                <button class="text-link-btn" data-page="wealth">View All Wealth →</button>
+                <div class="inline-actions">
+                    <button class="bw-btn" data-modal="add-wealth-modal">+ Add Wealth/Asset</button>
+                </div>
+            </section>
+            <hr class="bw-divider">
+
+            <!-- LOANS PREVIEW -->
+            <section class="dashboard-section">
+                <div class="section-header">
+                    <h2>LOANS & DEBTS</h2>
+                </div>
+                <div id="dashboard-loans-list" class="vertical-list"></div>
+                <button class="text-link-btn" data-page="loans">View All Loans →</button>
+                <div class="inline-actions">
+                    <button class="bw-btn" data-modal="add-loan-modal">+ Add Loan</button>
+                </div>
+            </section>
+            <hr class="bw-divider">
+
+            <!-- QUICK NAVIGATION TOOLS -->
+            <section class="dashboard-section">
+                <h2>MENU & TOOLS</h2>
+                <div class="grid-menu">
+                    <button class="bw-btn" data-modal="report-modal">📊 Reports</button>
+                    <button class="bw-btn" data-modal="categories-modal">🏷️ Categories</button>
+                    <button class="bw-btn" data-modal="recurring-modal">🔁 Recurring</button>
+                    <button class="bw-btn" data-modal="budgets-modal">💵 Budgets</button>
+                    <button class="bw-btn" data-modal="backup-modal">💾 Backup & Sync</button>
+                    <button class="bw-btn" data-modal="settings-modal">⚙️ Settings</button>
+                    <button class="bw-btn" id="install-app-btn" style="display:none;">📲 Install App</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- ==================== TRANSACTIONS PAGE ==================== -->
+        <main id="page-transactions" class="page">
+            <div class="page-header">
+                <h2>💳 All Transactions</h2>
+                <button class="back-btn" data-page="dashboard">← Home</button>
+            </div>
+            <div class="section-header">
+                <span id="full-tx-count">0 records</span>
+            </div>
+            <div id="full-tx-list" class="vertical-list"></div>
+            <div class="inline-actions">
+                <button class="bw-btn" data-modal="add-tx-modal">+ Add Transaction</button>
+            </div>
+        </main>
+
+        <!-- ==================== WEALTH PAGE ==================== -->
+        <main id="page-wealth" class="page">
+            <div class="page-header">
+                <h2>💰 Wealth & Assets</h2>
+                <button class="back-btn" data-page="dashboard">← Home</button>
+            </div>
+            <div id="full-wealth-list" class="vertical-list"></div>
+            <div class="inline-actions">
+                <button class="bw-btn" data-modal="add-wealth-modal">+ Add Wealth/Asset</button>
+            </div>
+        </main>
+
+        <!-- ==================== LOANS PAGE ==================== -->
+        <main id="page-loans" class="page">
+            <div class="page-header">
+                <h2>📄 Loans & Debts</h2>
+                <button class="back-btn" data-page="dashboard">← Home</button>
+            </div>
+            <div id="full-loans-list" class="vertical-list"></div>
+            <div class="inline-actions">
+                <button class="bw-btn" data-modal="add-loan-modal">+ Add Loan</button>
+            </div>
+        </main>
+
+        <!-- Bottom Splash / App Version Footer -->
+        <footer style="text-align: center; padding: 20px 0 10px 0; font-size: 0.8rem; color: #666; border-top: 1px solid #eee; margin-top: 30px;">
+            <p style="margin: 0; font-weight: bold; letter-spacing: 0.5px;">MoneyCount</p>
+            <p style="margin: 4px 0 0 0;">Version v1.3.0</p>
+        </footer>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav">
+            <button class="nav-btn active" data-page="dashboard">🏠<br>Home</button>
+            <button class="nav-btn" data-page="transactions">💳<br>Transactions</button>
+            <button class="nav-btn" data-page="wealth">💰<br>Wealth</button>
+            <button class="nav-btn" data-page="loans">📄<br>Loans</button>
+        </nav>
+    </div>
+
+    <!-- MODALS -->
+    <div id="add-tx-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h3 id="tx-modal-title">Add Transaction</h3>
+            <label class="form-label">Date:</label>
+            <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 12px;">
+                <input type="date" id="tx-date" style="flex: 1; margin: 0 !important;">
+                <button type="button" class="bw-btn" id="now-date-btn" style="width: auto; margin: 0; padding: 8px 12px; font-size: 0.85em;">Today</button>
+            </div>
+                         
+            <input type="text" id="tx-note" placeholder="Note / Description">
+            <input type="number" id="tx-amount" placeholder="Amount">
+                         
+            <label class="form-label">Type:</label>
+            <select id="tx-type">
+                <option value="expense">Expense (-)</option>
+                <option value="income">Income (+)</option>
+                <option value="transfer">Transfer</option>
+            </select>
+            <div id="category-box">
+                <label class="form-label">Category:</label>
+                <select id="tx-category"></select>
+            </div>
+            <div id="single-account-box">
+                <label class="form-label">Account:</label>
+                <select id="tx-account"></select>
+            </div>
+            <div id="recurring-box">
+                <label class="form-label" style="margin-top:8px; display:block;">Repeat:</label>
+                <select id="tx-recurring" style="width:100%; margin-bottom:10px; padding:6px;">
+                    <option value="none">Does Not Repeat</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                </select>
+            </div>
+            <div id="transfer-accounts-container" style="display:none; margin: 10px 0;">
+                <label class="form-label">From Account:</label>
+                <select id="transfer-from-account" style="width:100%; margin-bottom:8px; padding:6px;"></select>
+                <label class="form-label">To Account:</label>
+                <select id="transfer-to-account" style="width:100%; padding:6px;"></select>
+            </div>
+            <button class="bw-btn" id="save-tx-btn" style="margin-top:10px;">Save Transaction</button>
+            <button class="bw-btn outline closeModal" data-target="add-tx-modal">Cancel</button>
+        </div>
+    </div>
+
+    <div id="add-account-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h3 id="account-modal-title">Add Account</h3>
+            <input type="text" id="acc-name" placeholder="Account Name">
+            <input type="number" id="acc-balance" placeholder="Initial Balance">
+            <button class="bw-btn" id="save-acc-btn" style="margin-top:10px;">Save Account</button>
+            <button class="bw-btn outline closeModal" style="margin-top:8px;" data-target="add-account-modal">Cancel</button>
+        </div>
+    </div>
+
+    <div id="add-wealth-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h3>Add Wealth Item</h3>
+            <input type="text" id="wealth-name" placeholder="Asset Name">
+            <input type="number" id="wealth-value" placeholder="Current Value">
+            <label class="form-label" style="margin-top:8px; display:block;">Date Added:</label>
+            <input type="date" id="wealth-date" style="width:100%; margin-bottom:12px;">
+            <button class="bw-btn" id="save-wealth-btn">Save Wealth</button>
+            <button class="bw-btn outline closeModal" style="margin-top:8px;" data-target="add-wealth-modal">Cancel</button>
+        </div>
+    </div>
+
+    <div id="add-loan-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h3>Add Loan / Debt</h3>
+            <input type="text" id="loan-name" placeholder="Party Name / Loan Title">
+            <input type="number" id="loan-amount" placeholder="Total Amount">
+            <label class="form-label" style="margin-top:8px; display:block;">Loan Date:</label>
+            <input type="date" id="loan-date" style="width:100%; margin-bottom:8px;">
+            <select id="loan-type" style="width:100%; margin-bottom:8px; padding:6px;">
+                <option value="given">Loan Given (Receivable)</option>
+                <option value="taken">Loan Taken (Liability)</option>
+            </select>
+            <button class="bw-btn" id="save-loan-btn" style="margin-top:10px;">Save Loan</button>
+            <button class="bw-btn outline closeModal" style="margin-top:8px;" data-target="add-loan-modal">Cancel</button>
+        </div>
+    </div>
+
+    <div id="backup-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h3>Backup & Restore</h3>
+            <p>Export database locally or restore from file.</p>
+            <button class="bw-btn" id="local-backup-btn">📥 Create Local App Backup</button>
+            <input type="file" id="restore-file-input" style="display:none">
+            <button class="bw-btn outline" id="trigger-restore-btn" style="margin-top: 8px;">📤 Restore from Backup File</button>
+            <hr style="margin:15px 0; border:0; border-top:1px solid #ddd;">
+            <p style="font-weight:bold; margin-bottom:8px;">Export Data (CSV — opens in Excel)</p>
+            <button class="bw-btn outline" id="export-tx-csv-btn">📊 Export Transactions (CSV)</button>
+            <button class="bw-btn outline" id="export-accounts-csv-btn" style="margin-top:8px;">🏦 Export Accounts (CSV)</button>
+            <button class="bw-btn outline" id="export-wealth-csv-btn" style="margin-top:8px;">💰 Export Wealth (CSV)</button>
+            <button class="bw-btn outline" id="export-loans-csv-btn" style="margin-top:8px;">📄 Export Loans (CSV)</button>
+            <hr style="margin:15px 0; border:0; border-top:1px solid #ddd;">
+            <p style="font-weight:bold; margin-bottom:8px;">☁️ Cloud Backup (Firebase)</p>
+
+            <div id="firebase-auth-box">
+                <input type="email" id="firebase-email" placeholder="Email">
+                <input type="password" id="firebase-password" placeholder="Password">
+                <button class="bw-btn" id="firebase-signup-btn">Create Account</button>
+                <button class="bw-btn outline" id="firebase-login-btn" style="margin-top:8px;">Log In</button>
+                <button class="text-link-btn" id="firebase-forgot-btn" style="margin-top:8px;">Forgot Password?</button>
+            </div>
+
+            <div id="firebase-logged-in-box" style="display:none;">
+                <p style="font-size:0.85rem; color:#555;">Logged in as <strong id="firebase-user-email"></strong></p>
+                <button class="bw-btn" id="firebase-backup-btn">☁️ Backup Now to Cloud</button>
+                <button class="bw-btn outline" id="firebase-restore-btn" style="margin-top:8px;">⬇️ Restore from Cloud</button>
+                <button class="bw-btn outline" id="firebase-logout-btn" style="margin-top:8px;">Log Out</button>
+                <p id="firebase-last-backup-text" style="font-size:0.75rem; color:#888; margin-top:6px;"></p>
+            </div>
+
+            <p id="firebase-status-text" style="font-size:0.8rem; margin-top:8px;"></p>
+            <hr style="margin:15px 0; border:0; border-top:1px solid #ddd;">
+            <button class="bw-btn outline closeModal" data-target="backup-modal">Close</button>
+        </div>
+    </div>
+
+    <div id="report-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h3>Financial Report</h3>
+            <div id="report-summary-content" style="margin: 15px 0;"></div>
+            <button class="bw-btn outline closeModal" data-target="report-modal">Close</button>
+        </div>
+    </div>
+
+    <div id="categories-modal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-height: 80vh; overflow-y: auto;">
+            <h3>Manage Categories</h3>
+            <h4 style="margin-top:10px; color:#000;">Income Categories</h4>
+            <div id="income-categories-list" class="vertical-list" style="margin-bottom: 10px;"></div>
+            <h4 style="margin-top:15px; color:#000;">Expense Categories</h4>
+            <div id="expense-categories-list" class="vertical-list" style="margin-bottom: 15px;"></div>
+            <hr style="margin: 10px 0;">
+            <input type="text" id="new-cat-name" placeholder="New Category Name" style="margin-top:5px;">
+            <select id="new-cat-type" style="margin-top:8px; margin-bottom:8px; width:100%; padding:6px;">
+                <option value="income">Income Category</option>
+                <option value="expense">Expense Category</option>
+            </select>
+            <button class="bw-btn" id="save-cat-btn">Add Category</button>
+            <button class="bw-btn outline closeModal" style="margin-top:8px;" data-target="categories-modal">Close</button>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal" style="display:none;">
+        <div class="modal-content">
+            <h3>Settings</h3>
+            <label style="margin-bottom: 10px; display: block;">
+                <input type="checkbox" id="setting-lock-toggle" style="display:inline-block !important; width:auto !important; margin-right:5px;"> Enable Password Lock
+            </label>
+            <div id="password-setup-box" style="display:none; margin-top: 10px; margin-bottom: 15px;">
+                <input type="password" id="set-new-password" placeholder="Set Password">
+                <input type="email" id="recovery-email-input" placeholder="Recovery Email (optional, for Forgot Password)">
+                <button class="bw-btn" id="save-pass-btn">Save Password</button>
+                <p id="lock-status-text" style="font-size: 0.8rem; color: #666; margin-top: 6px;"></p>
+            </div>
+            <hr style="margin: 15px 0; border:0; border-top:1px solid #ddd;">
+            <div style="font-size: 0.9rem; color: #333; margin-bottom: 15px;">
+                <p style="font-weight: bold; margin-bottom: 4px;">MoneyCount Offline Wealth & Finance Tracker</p>
+                <p style="color: #666;">Version: <span data-app-version style="font-weight: bold; color: #000;"></span></p>
+            </div>
+            <hr style="margin: 15px 0; border:0; border-top:1px solid #ddd;">
+            <p style="font-weight:bold; color:#ff3b30; margin-bottom:6px;">⚠️ Danger Zone</p>
+            <button class="bw-btn" id="clear-all-data-btn" style="background:#ff3b30; border-color:#ff3b30; color:#fff;">🗑️ Clear All Data</button>
+            <p style="font-size:0.75rem; color:#888; margin-top:6px;">Permanently erases every account, transaction, wealth item, loan, category, recurring rule and budget on this device. You'll be asked to confirm your security check first. This cannot be undone.</p>
+            <hr style="margin: 15px 0; border:0; border-top:1px solid #ddd;">
+            <button class="bw-btn outline closeModal" style="margin-top: 5px;" data-target="settings-modal">Close</button>
+        </div>
+    </div>
+
+    <div id="recurring-modal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-height: 80vh; overflow-y: auto;">
+            <h3>🔁 Recurring Transactions</h3>
+            <p style="font-size:0.8rem; color:#666;">Set up automatically from the "Repeat" option when adding a transaction.</p>
+            <div id="recurring-list" class="vertical-list" style="margin-top:10px;"></div>
+            <button class="bw-btn outline closeModal" style="margin-top:10px;" data-target="recurring-modal">Close</button>
+        </div>
+    </div>
+
+    <div id="budgets-modal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-height: 80vh; overflow-y: auto;">
+            <h3>💵 Monthly Budgets</h3>
+            <p style="font-size:0.8rem; color:#666;">Set a monthly spending limit per expense category. Progress resets each calendar month.</p>
+            <div id="budgets-list" class="vertical-list" style="margin-top:10px;"></div>
+            <button class="bw-btn outline closeModal" style="margin-top:10px;" data-target="budgets-modal">Close</button>
+        </div>
+    </div>
+
+    <script src="js/version.js"></script>
+    <script src="js/main.js"></script>
+
+    <!-- Firebase Cloud Backup: fill in js/firebase-config.js with your own project's config
+         (see FIREBASE_SETUP.md). If left blank, the app works exactly as before — this is
+         entirely optional and never required for the app to function. -->
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+    <script src="js/firebase-backup.js"></script>
+
+    <script>
+        // Dashboard date display (date only — no time)
+        function updateDashboardDateTime() {
+            const dateContainer = document.getElementById('dashboard-live-date');
+            if (dateContainer) {
+                const now = new Date();
+                const options = { 
+                    weekday: 'short', 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric'
+                };
+                dateContainer.innerHTML = `📅 ${now.toLocaleDateString('en-US', options)}`;
+            }
+        }
+        // Refresh once a minute (in case the app stays open past midnight) — no need for
+        // a per-second tick since there's no time component to keep live anymore.
+        setInterval(updateDashboardDateTime, 60000);
+        updateDashboardDateTime();
+
+        // Helper to color negative numbers dynamically across rendered lists/amounts
+        function applyNegativeColoring() {
+            document.querySelectorAll('*').forEach(el => {
+                if (el.children.length === 0 && el.textContent) {
+                    const text = el.textContent.trim();
+                    // Check if text matches currency/numbers starting with '-' or containing negative patterns
+                    if ((text.startsWith('-') || text.includes('-')) && !isNaN(parseFloat(text.replace(/[^0-9.-]+/g, '')))) {
+                        const val = parseFloat(text.replace(/[^0-9.-]+/g, ''));
+                        if (val < 0) {
+                            el.style.color = '#ff3b30';
+                        }
+                    }
+                }
+            });
+        }
+
+        // Run periodically or observe DOM mutations for dynamic list rendering
+        const observer = new MutationObserver(() => {
+            applyNegativeColoring();
+        });
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const wealthDateInput = document.getElementById('wealth-date');
+            const loanDateInput = document.getElementById('loan-date');
+            if (wealthDateInput && !wealthDateInput.value) wealthDateInput.value = todayStr;
+            if (loanDateInput && !loanDateInput.value) loanDateInput.value = todayStr;
+
+            // Make whole date input box clickable to open calendar popup on mobile
+            document.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(input => {
+                input.addEventListener('click', function() {
+                    if (typeof this.showPicker === 'function') {
+                        try {
+                            this.showPicker();
+                        } catch (err) {
+                            // fallback if restricted
+                        }
+                    }
+                });
+            });
+
+            observer.observe(document.body, { childList: true, subtree: true });
+            applyNegativeColoring();
+        });
+    </script>
+</body>
+</html>

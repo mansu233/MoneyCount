@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function uid() { return request.auth.uid; }
+    function orgPath(o) { return /databases/$(database)/documents/orgs/$(o); }
+    function memberPath(o) { return /databases/$(database)/documents/orgs/$(o)/members/$(uid()); }
+    function isAdmin(o) { return request.auth != null && get(orgPath(o)).data.adminUid == uid(); }
+    function member(o) { return get(memberPath(o)).data; }
+    function active(o) {
+      return request.auth != null && (isAdmin(o) ||
+        (exists(memberPath(o)) && member(o).status == 'active'));
+    }
+    // Admin passes every check; members need the matching permission.
+    function can(o, p) { return isAdmin(o) || (active(o) && member(o).perms.get(p, false) == true); }
+    function level(o, p) { return isAdmin(o) ? 'all' : (active(o) ? member(o).perms.get(p, 'none') : 'none'); }
+    function acctOk(o, ids) {
+      return isAdmin(o) || member(o).perms.get('allAccounts', false) == true ||
+             ids.hasOnly(member(o).perms.get('accountIds', []));
+    }
+    function owns(d) { return d.createdBy == uid(); }
+    function allowedBy(o, p, d) { return level(o,p) == 'all' || (level(o,p) == 'own' && owns(d)); }
+
+    // Organization (one shared set of books)
+    match /orgs/{o} {
+      allow create: if request.auth != null && request.resource.data.adminUid == uid();
+      allow read: if active(o);
+      allow update, delete: if isAdmin(o);
+
+      // Members: join as pending with no permissions; only the admin changes anything else
+      match /members/{m} {
+        allow read: if isAdmin(o) || m == uid();
+        allow create: if (isAdmin(o) && m == uid()) ||
+          (m == uid() && request.resource.data.role == 'member'
+            && request.resource.data.status == 'pending'
+            && request.resource.data.perms.size() == 0
+            && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode))
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.orgId == o
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.active == true);
+        allow update, delete: if isAdmin(o);
+      }
+
+      match /accounts/{id} {
+        allow read: if can(o,'acctView');
+        allow create, update: if can(o,'acctManage');
+        allow delete: if isAdmin(o);
+      }
+
+      // Soft delete = setting `deleted`; hard delete is admin only.
+      match /transactions/{id} {
+        allow read: if can(o,'txView') && acctOk(o, resource.data.accountIds);
+        allow create: if can(o,'txAdd') && request.resource.data.createdBy == uid()
+                      && acctOk(o, request.resource.data.accountIds);
+        allow update: if acctOk(o, resource.data.accountIds) && (
+          request.resource.data.diff(resource.data).affectedKeys().hasAny(['deleted'])
+            ? allowedBy(o,'txDelete',resource.data)
+            : allowedBy(o,'txEdit',resource.data));
+        allow delete: if isAdmin(o);
+      }
+
+      match /loans/{id}    { allow read: if can(o,'loansView');   allow create, update: if can(o,'loansManage');   allow delete: if isAdmin(o); }
+      match /wealth/{id}   { allow read: if can(o,'wealthView');  allow create, update: if can(o,'wealthManage');  allow delete: if isAdmin(o); }
+      match /budgets/{id}  { allow read: if can(o,'budgetsView'); allow create, update: if can(o,'budgetsManage'); allow delete: if isAdmin(o); }
+      match /recurring/{id}{ allow read: if can(o,'budgetsView'); allow create, update: if can(o,'budgetsManage'); allow delete: if isAdmin(o); }
+      match /categories/{id}{ allow read: if active(o);           allow write: if can(o,'catsManage'); }
+
+      // Activity log: append-only, admin reads
+      match /activity/{id} {
+        allow create: if active(o) && request.resource.data.uid == uid();
+        allow read: if isAdmin(o);
+        allow update, delete: if false;
+      }
+    }
+
+    // Invite codes: admin manages; anyone signed in may look up one code
+    match /invites/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create, update, delete: if request.auth != null &&
+        isAdmin(request.resource.data.orgId);
+    }
+
+    // Old single-user backups stay readable only by their owner (for migration)
+    match /backups/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

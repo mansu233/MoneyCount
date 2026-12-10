@@ -1,0 +1,194 @@
+/* MANSKIT Component Styles */
+
+body {
+    font-family: monospace, sans-serif;
+    background: #fff;
+    color: #000;
+    margin: 0;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+}
+
+.logo {
+    font-size: 1.5em;
+    font-weight: bold;
+    margin: 0;
+}
+
+.icon-btn,
+.bw-btn {
+    background: #000;
+    color: #fff;
+    border: 1px solid #000;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-weight: bold;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.bw-btn.outline {
+    background: #fff;
+    color: #000;
+    border: 1px solid #000;
+}
+
+.bw-btn {
+    width: 100%;
+    margin-top: 5px;
+}
+
+/* Modal Styling */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: #fff;
+    border: 2px solid #000;
+    padding: 20px;
+    width: 90%;
+    max-width: 400px;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 4px 4px 0px #000;
+    box-sizing: border-box;
+}
+
+/* Form Inputs & Specific Date Field Fixes */
+input[type="text"],
+input[type="number"],
+input[type="password"],
+input[type="email"],
+input[type="date"],
+select,
+textarea {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    margin: 6px 0 12px 0;
+    border: 1px solid #000;
+    background-color: #fff;
+    color: #000;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 1em;
+}
+
+input[type="datetime-local"] {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    padding: 8px !important;
+    margin: 6px 0 12px 0 !important;
+    border: 1px solid #000 !important;
+    background-color: #fff !important;
+    color: #000 !important;
+    font-family: inherit !important;
+    font-size: 0.95em !important;
+    box-sizing: border-box !important;
+    color-scheme: light !important;
+}
+
+.form-label {
+    display: block;
+    font-size: 0.85em;
+    font-weight: bold;
+    margin-top: 4px;
+}
+
+/* Search and Filter Container Layout */
+.search-filter-wrapper {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 15px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.search-filter-wrapper input[type="text"] {
+    flex: 2;
+    margin: 0 !important;
+    padding: 8px;
+    font-size: 0.9em;
+}
+
+.search-filter-wrapper select {
+    flex: 1;
+    margin: 0 !important;
+    padding: 8px;
+    font-size: 0.9em;
+    background-color: #fff;
+}
+
+/* Dashboard Sections */
+.dashboard-section {
+    margin-bottom: 20px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.section-header h2 {
+    font-size: 1em;
+    margin: 0;
+}
+
+.bw-divider {
+    border: none;
+    border-top: 1px dashed #000;
+    margin: 15px 0;
+}
+
+.vertical-list {
+    margin: 5px 0;
+}
+
+.list-item {
+    border-bottom: 1px dashed #ccc;
+    padding: 6px 0;
+}
+
+.text-link-btn {
+    background: none;
+    border: none;
+    color: #000;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 0;
+    font-family: inherit;
+    font-size: 0.85em;
+    margin-top: 5px;
+}
+
+.grid-menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+}
