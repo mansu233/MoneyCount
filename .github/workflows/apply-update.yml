@@ -1,0 +1,32 @@
+name: Apply update zip
+on:
+  push:
+    paths: ['update.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack update.zip
+        run: |
+          if [ ! -f update.zip ]; then echo "No update.zip"; exit 0; fi
+          rm -rf /tmp/up && mkdir /tmp/up
+          unzip -q update.zip -d /tmp/up
+          src=/tmp/up
+          if [ "$(ls -A /tmp/up | wc -l)" = "1" ] && [ -d "/tmp/up/$(ls -A /tmp/up)" ]; then
+            src="/tmp/up/$(ls -A /tmp/up)"
+          fi
+          cp -a "$src"/. .
+          rm update.zip
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Update from zip"
+            git push
+          fi
