@@ -14,9 +14,10 @@ service cloud.firestore {
     // Admin passes every check; members need the matching permission.
     function can(o, p) { return isAdmin(o) || (active(o) && member(o).perms.get(p, false) == true); }
     function level(o, p) { return isAdmin(o) ? 'all' : (active(o) ? member(o).perms.get(p, 'none') : 'none'); }
+    // No account restriction set on the member = all accounts allowed.
     function acctOk(o, ids) {
-      return isAdmin(o) || member(o).perms.get('allAccounts', false) == true ||
-             ids.hasOnly(member(o).perms.get('accountIds', []));
+      return isAdmin(o) || !('accountIds' in member(o).perms) ||
+             ids.hasOnly(member(o).perms.accountIds);
     }
     function owns(d) { return d.createdBy == uid(); }
     function allowedBy(o, p, d) { return level(o,p) == 'all' || (level(o,p) == 'own' && owns(d)); }
@@ -70,6 +71,11 @@ service cloud.firestore {
         allow read: if isAdmin(o);
         allow update, delete: if false;
       }
+    }
+
+    // Each person's pointer to their company
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
     // Invite codes: admin manages; anyone signed in may look up one code
