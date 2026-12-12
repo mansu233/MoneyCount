@@ -1,0 +1,68 @@
+/* MoneyCount neon theme — loads last, overrides the old black & white look.
+   Glows are kept light (small blur) so older phones stay smooth. */
+:root {
+    --bg: #070916; --panel: #0d1230; --panel2: #121a42;
+    --cyan: #00e5ff; --green: #39ff78; --red: #ff5b6e; --amber: #ffb020;
+    --text: #e8f6ff; --muted: #8fa3c9; --line: #00e5ff33;
+}
+html { background: var(--bg); }
+body, body * { font-family: ui-monospace, Menlo, Consolas, monospace, sans-serif; }
+body { background: var(--bg) !important; color: var(--text) !important; }
+
+/* header */
+.app-header { border-bottom: 1px solid var(--cyan) !important; box-shadow: 0 6px 14px -10px var(--cyan); }
+.logo { color: var(--cyan) !important; text-shadow: 0 0 10px var(--cyan); }
+.page-header { border-bottom: 1px solid var(--line) !important; }
+.page-header h2 { color: var(--green); text-shadow: 0 0 8px #39ff7866; }
+
+/* buttons */
+.icon-btn, .bw-btn, .back-btn {
+    background: transparent !important; color: var(--cyan) !important;
+    border: 1px solid var(--cyan) !important; border-radius: 10px;
+    box-shadow: 0 0 8px #00e5ff55, inset 0 0 6px #00e5ff22;
+}
+.bw-btn:active, .icon-btn:active, .back-btn:active { box-shadow: 0 0 16px var(--cyan); transform: scale(.98); }
+.bw-btn.outline { color: #b9c6e8 !important; border-color: #5b6b9a !important; box-shadow: none; }
+[class*="delete-"], .del-income-cat, .del-expense-cat { color: var(--red) !important; border-color: var(--red) !important; box-shadow: 0 0 8px #ff5b6e44 !important; }
+.text-link-btn { color: var(--cyan) !important; }
+
+/* sections and lists */
+.section-header h2 { color: var(--green); border-bottom: 1px dashed var(--line) !important; text-shadow: 0 0 8px #39ff7855; }
+.list-item { background: var(--panel) !important; border: 1px solid var(--line) !important; border-radius: 10px; color: var(--text); }
+.list-item .sub-text { color: var(--muted) !important; }
+.bw-divider { border-top: 1px dashed var(--line) !important; }
+.negative-value, .amount-negative, [data-negative="true"] { color: var(--red) !important; text-shadow: 0 0 6px #ff5b6e66; }
+
+/* modals */
+.modal { background: rgba(3, 5, 15, .88) !important; }
+.modal-content { background: var(--panel) !important; color: var(--text); border: 1px solid var(--cyan) !important; border-radius: 16px; box-shadow: 0 0 18px #00e5ff44 !important; }
+.modal-content h3 { color: var(--cyan); border-bottom: 1px solid var(--line) !important; }
+
+/* inputs */
+input[type="text"], input[type="number"], input[type="password"], input[type="email"], input[type="date"],
+input[type="datetime-local"], select, textarea, .search-container input {
+    background-color: var(--bg) !important; color: #fff !important;
+    border: 1px solid #00e5ff66 !important; border-radius: 8px; color-scheme: dark !important;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan) !important; box-shadow: 0 0 10px #00e5ff77; }
+.form-label { color: var(--muted); }
+
+/* bottom navigation */
+.bottom-nav { background: var(--bg) !important; border-top: 1px solid var(--cyan) !important; box-shadow: 0 -4px 14px #00e5ff33; }
+.nav-btn { background: transparent !important; color: var(--muted) !important; border-right: 1px solid #00e5ff22 !important; }
+.nav-btn.active { background: #00e5ff14 !important; color: var(--cyan) !important; text-shadow: 0 0 8px var(--cyan); box-shadow: inset 0 -3px 0 var(--cyan); }
+
+/* budget bars */
+.budget-bar-track { background: #1a2145 !important; }
+.budget-bar-fill { filter: drop-shadow(0 0 4px currentColor); }
+
+/* lock screen */
+#lock-screen { background: var(--bg) !important; color: var(--text); }
+
+/* colors the old app typed inline */
+[style*="color:#666"], [style*="color: #666"], [style*="color:#555"], [style*="color: #555"], [style*="color:#888"],
+[style*="color:#999"], [style*="color: #333"], [style*="color: #ccc"] { color: var(--muted) !important; }
+[style*="color:#000"], [style*="color: #000"] { color: var(--text) !important; }
+[style*="background:#f4f4f4"], [style*="background: #f4f4f4"], [style*="background:#eee"], [style*="background: #eee"],
+[style*="background:#fff"], [style*="background: #fff"] { background: var(--panel) !important; color: var(--text) !important; }
+[style*="color:#ff3b30"], [style*="color: #ff3b30"] { color: var(--red) !important; }

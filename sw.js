@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './css/base.css',
   './css/components.css',
+  './css/neon.css',
   './js/version.js',
   './js/main.js',
   './js/cloud.js',
