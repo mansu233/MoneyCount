@@ -49,7 +49,7 @@
         const box = ensureBox(); if (!box) return;
         if (!allowed()) { box.style.display = 'none'; return; }
         box.style.display = '';
-        const txs = (window.state && state.transactions || []).filter(t => !t.deleted && (t.type === 'income' || t.type === 'expense'));
+        const txs = ((typeof state !== 'undefined' && state.transactions) || []).filter(t => !t.deleted && (t.type === 'income' || t.type === 'expense'));
         const now = new Date(), months = [];
         for (let i = 5; i >= 0; i--) {
             const d = new Date(now.getFullYear(), now.getMonth() - i, 1);

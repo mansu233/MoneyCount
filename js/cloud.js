@@ -85,8 +85,8 @@
           local: () => Object.entries(state.budgets || {}).map(([c, l]) => ({ id: enc(c), data: { cat: c, limit: Number(l) } })), toDoc: strip },
         { name: 'categories', view: () => true, write: () => P('catsManage'),
           local: () => []
-              .concat((state.incomeCategories || []).map((n, i) => ({ id: 'income:' + enc(n), data: { kind: 'income', name: n, ord: i } })))
-              .concat((state.expenseCategories || []).map((n, i) => ({ id: 'expense:' + enc(n), data: { kind: 'expense', name: n, ord: i } }))),
+              .concat((state.incomeCategories || []).map((n, i) => ({ id: 'income:' + enc(n), data: Object.assign({ kind: 'income', name: n, ord: i }, ((state.categoryIcons || {})[n]) ? { icon: state.categoryIcons[n] } : {}) })))
+              .concat((state.expenseCategories || []).map((n, i) => ({ id: 'expense:' + enc(n), data: Object.assign({ kind: 'expense', name: n, ord: i }, ((state.categoryIcons || {})[n]) ? { icon: state.categoryIcons[n] } : {}) }))),
           toDoc: strip }
     ];
     const colRef = n => orgDoc().collection(n);
@@ -146,6 +146,8 @@
             const b = {}; M('budgets').forEach(d => { b[d.cat] = d.limit; }); state.budgets = b;
             const cats = k => M('categories').filter(d => d.kind === k).sort((x, y) => (x.ord || 0) - (y.ord || 0)).map(d => d.name);
             state.incomeCategories = cats('income'); state.expenseCategories = cats('expense');
+            const ci = {}; M('categories').forEach(d => { if (d.icon) ci[d.name] = d.icon; }); state.categoryIcons = ci;
+            try { localStorage.setItem('manskit_cat_icons', JSON.stringify(ci)); } catch (x) { /* ignore */ }
             origSave();
         } finally { applying = false; }
         if (typeof renderAll === 'function') renderAll();
