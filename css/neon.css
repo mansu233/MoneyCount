@@ -66,3 +66,5 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--c
 [style*="background:#f4f4f4"], [style*="background: #f4f4f4"], [style*="background:#eee"], [style*="background: #eee"],
 [style*="background:#fff"], [style*="background: #fff"] { background: var(--panel) !important; color: var(--text) !important; }
 [style*="color:#ff3b30"], [style*="color: #ff3b30"] { color: var(--red) !important; }
+
+.budget-bar-fill[style*="background:#000"] { background: var(--cyan) !important; }
