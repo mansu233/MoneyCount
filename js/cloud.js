@@ -92,17 +92,17 @@
     const colRef = n => orgDoc().collection(n);
 
     // ---------- sync engine ----------
-    const sync = { on: false, unsubs: [], loaded: 0, first: {}, maps: {} };
+    const sync = { on: false, unsubs: [], loaded: 0, first: {}, maps: {}, errs: {} };
 
     function startSync() {
         stopSync();
-        sync.loaded = 0; sync.first = {}; sync.maps = {};
+        sync.loaded = 0; sync.first = {}; sync.maps = {}; sync.errs = {};
         COLS.forEach(c => {
             const done = () => { if (!sync.first[c.name]) { sync.first[c.name] = 1; sync.loaded++; } onData(); };
             if (!c.view()) { sync.maps[c.name] = new Map(); done(); return; }
             sync.unsubs.push(colRef(c.name).onSnapshot(
                 snap => { sync.maps[c.name] = new Map(snap.docs.map(d => [d.id, d.data()])); done(); },
-                err => { if (err.code !== 'permission-denied') console.error(err); sync.maps[c.name] = new Map(); done(); }));
+                err => { sync.errs[c.name] = err.code || err.message; console.error(c.name, err); sync.maps[c.name] = new Map(); done(); }));
         });
     }
     function stopSync() { sync.unsubs.forEach(u => u()); sync.unsubs = []; sync.on = false; genAllowed = false; }
@@ -327,10 +327,15 @@
             if (panelOpen) renderPanel();
         }, e => console.error(e));
     }
+    function syncInfo() {
+        const n = Object.keys(sync.maps).map(k => k + ' ' + (sync.maps[k] ? sync.maps[k].size : 0)).join(' · ');
+        const e = Object.entries(sync.errs || {}).map(([k, v]) => k + ': ' + v).join(', ');
+        return '<div class="mc-sub">Synced: ' + esc(n || 'nothing yet') + '</div>' + (e ? '<div class="mc-err">Problems → ' + esc(e) + '</div>' : '');
+    }
     function openPanel() { panelOpen = true; panel.style.display = 'flex'; renderPanel(); }
     function renderPanel() {
         let h = `<div class="mc-card"><h2>👤 ${esc(MC.orgName || 'Account')}</h2>
-          <div class="mc-sub">${esc(MC.name)} · ${esc(MC.email)} · ${isAdmin() ? 'Admin' : 'Member'} · v${esc(window.APP_VERSION || '')}</div>`;
+          <div class="mc-sub">${esc(MC.name)} · ${esc(MC.email)} · ${isAdmin() ? 'Admin' : 'Member'} · v${esc(window.APP_VERSION || '')}</div>${syncInfo()}`;
         if (isAdmin()) {
             h += `<h3>Invite code</h3><div class="mc-code">${esc(inviteCode || '—')}</div>
               <button class="mc-btn alt sm" data-act="copy">Copy</button><button class="mc-btn alt sm" data-act="newcode">New code</button>

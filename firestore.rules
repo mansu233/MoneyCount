@@ -49,7 +49,9 @@ service cloud.firestore {
 
       // Soft delete = setting `deleted`; hard delete is admin only.
       match /transactions/{id} {
-        allow read: if can(o,'txView') && acctOk(o, resource.data.accountIds);
+        allow get: if can(o,'txView') && acctOk(o, resource.data.accountIds);
+        // Whole-list reads must not depend on each document's fields.
+        allow list: if can(o,'txView') && (isAdmin(o) || !('accountIds' in member(o).perms));
         allow create: if can(o,'txAdd') && request.resource.data.createdBy == uid()
                       && acctOk(o, request.resource.data.accountIds);
         allow update: if acctOk(o, resource.data.accountIds) && (
