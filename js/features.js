@@ -98,10 +98,10 @@
             '<label>Target amount</label><input id="gf-target" type="number" inputmode="decimal" value="' + esc(g ? g.target : '') + '">' +
             '<label>Already saved</label><input id="gf-saved" type="number" inputmode="decimal" value="' + esc(g ? (g.saved || 0) : 0) + '">' +
             '<label>Deadline (optional)</label><input id="gf-dl" type="date" value="' + esc(g ? (g.deadline || '') : '') + '">' +
-            '<button class="bw-btn" data-fa="save-goal" data-id="' + esc(g ? g.id : '') + '">Save goal</button></div>');
+            '<button class="bw-btn" data-fa="save-goal" data-id="' + esc(g ? g.id : '') + '">Save goal</button><button class="bw-btn outline" data-fa="cancel">Cancel</button></div>');
     }
     function moneyForm(g) {
-        sheet('Add money · ' + g.name, '<div class="fform"><label>Amount (use a minus sign to take money out)</label><input id="gm-amt" type="number" inputmode="decimal" placeholder="0.00"><label>Note (optional)</label><input id="gm-note"><button class="bw-btn" data-fa="save-money" data-id="' + g.id + '">Save</button></div>');
+        sheet('Add money · ' + g.name, '<div class="fform"><label>Amount (use a minus sign to take money out)</label><input id="gm-amt" type="number" inputmode="decimal" placeholder="0.00"><label>Note (optional)</label><input id="gm-note"><button class="bw-btn" data-fa="save-money" data-id="' + g.id + '">Save</button><button class="bw-btn outline" data-fa="cancel">Cancel</button></div>');
     }
     function goalDetail(g) {
         const h = (g.history || []).slice().reverse().map(x => '<div class="due-row"><span>' + esc(niceDate(x.date) || x.date) + (x.note ? ' · ' + esc(x.note) : '') + (x.by ? ' · ' + esc(x.by) : '') + '</span><b style="color:' + (x.amount >= 0 ? '#39ff78' : '#ff5b6e') + '">' + (x.amount >= 0 ? '+' : '') + esc(money(x.amount)) + '</b></div>').join('');
@@ -148,14 +148,15 @@
         });
     }
     function loanDueForm(l) {
-        sheet('Due date · ' + l.name, '<div class="fform"><label>When is this due?</label><input id="ld-date" type="date" value="' + esc(l.dueDate || '') + '"><button class="bw-btn" data-fa="save-due" data-id="' + l.id + '">Save</button>' + (l.dueDate ? '<button class="bw-btn outline" data-fa="clear-due" data-id="' + l.id + '">Remove due date</button>' : '') + '</div>');
+        sheet('Due date · ' + l.name, '<div class="fform"><label>When is this due?</label><input id="ld-date" type="date" value="' + esc(l.dueDate || '') + '"><button class="bw-btn" data-fa="save-due" data-id="' + l.id + '">Save</button>' + (l.dueDate ? '<button class="bw-btn outline" data-fa="clear-due" data-id="' + l.id + '">Remove due date</button>' : '') + '<button class="bw-btn outline" data-fa="cancel">Cancel</button></div>');
     }
 
     // ---------- 1. trash ----------
-    const ICON = { transactions: '💳', accounts: '🏦', wealth: '💰', loans: '📄', recurring: '🔁', goals: '🎯' };
+    const ICON = { transactions: '💳', accounts: '🏦', wealth: '💰', loans: '📄', recurring: '🔁', goals: '🎯', notices: '📢' };
     function trashTitle(it) {
         const d = it.data || {};
         if (it.col === 'transactions') return (d.category || d.type || 'Transaction') + ' · ' + money(d.amount) + ' · ' + (d.date || '');
+        if (it.col === 'notices') return d.title || 'Notice';
         if (it.col === 'recurring') return (d.note || d.category || 'Recurring') + ' · ' + money(d.amount);
         if (it.col === 'loans') return (d.name || 'Loan') + ' · ' + money(d.amount !== undefined ? d.amount : d.originalAmount);
         return d.name || it.col;
@@ -199,6 +200,7 @@
     document.addEventListener('click', e => {
         const el = e.target.closest('[data-fa]'); if (!el) return;
         const s = S(); if (!s) return; const act = el.dataset.fa, id = el.dataset.id;
+        if (act === 'cancel') { closeSheet(); return; }
         const g = id ? goals().find(x => String(x.id) === id) : null;
         if (act === 'new-goal') { if (can('goalsManage')) goalForm(null); }
         else if (act === 'edit' && g) goalForm(g);

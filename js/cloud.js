@@ -81,6 +81,9 @@
         { name: 'wealth', view: () => P('wealthView'), write: () => P('wealthManage'), local: arrLocal('wealth'), toDoc: strip },
         { name: 'loans', view: () => P('loansView'), write: () => P('loansManage'), local: arrLocal('loans'), toDoc: strip },
         { name: 'goals', view: () => P('goalsView'), write: () => P('goalsManage'), local: arrLocal('goals'), toDoc: strip },
+        { name: 'notices', view: () => P('noticesView'), write: () => P('noticesPost'), local: arrLocal('notices'), toDoc: strip },
+        { name: 'noticeReplies', view: () => P('noticesView'), write: () => P('noticesView'), local: arrLocal('noticeReplies'), toDoc: strip },
+        { name: 'noticeReads', view: () => P('noticesView'), write: () => P('noticesView'), local: arrLocal('noticeReads'), toDoc: strip },
         { name: 'recurring', view: () => P('budgetsView'), write: () => P('budgetsManage'), local: arrLocal('recurringRules'), toDoc: strip },
         { name: 'budgets', view: () => P('budgetsView'), write: () => P('budgetsManage'),
           local: () => Object.entries(state.budgets || {}).map(([c, l]) => ({ id: enc(c), data: { cat: c, limit: Number(l) } })), toDoc: strip },
@@ -144,6 +147,10 @@
             state.wealth = M('wealth').map(strip).sort(byId);
             state.loans = M('loans').map(strip).sort(byId);
             state.goals = M('goals').map(strip).sort(byId);
+            state.notices = M('notices').map(strip).sort(byId);
+            state.noticeReplies = M('noticeReplies').map(strip).sort(byId);
+            state.noticeReads = M('noticeReads').map(strip);
+            try { localStorage.setItem('manskit_notice_data', JSON.stringify({ n: state.notices, r: state.noticeReplies, d: state.noticeReads })); } catch (x) { /* ignore */ }
             try { localStorage.setItem('manskit_goals', JSON.stringify(state.goals)); } catch (x) { /* ignore */ }
             state.recurringRules = M('recurring').map(strip).sort(byId);
             const b = {}; M('budgets').forEach(d => { b[d.cat] = d.limit; }); state.budgets = b;
@@ -186,7 +193,7 @@
         MC.pending++; fire();
         db.waitForPendingWrites().then(() => { MC.pending = Math.max(0, MC.pending - 1); fire(); }).catch(() => {});
     }
-    const TRASH_COLS = ['transactions', 'accounts', 'wealth', 'loans', 'recurring', 'goals'];
+    const TRASH_COLS = ['transactions', 'accounts', 'wealth', 'loans', 'recurring', 'goals', 'notices'];
     MC.trashList = async function () {
         if (!isAdmin()) return [];
         const names = {};
@@ -340,13 +347,13 @@
         ['txView', 'View transactions'], ['txAdd', 'Add transactions'], ['txEdit', 'Edit transactions', 'lvl'], ['txDelete', 'Delete transactions', 'lvl'],
         ['acctView', 'View accounts'], ['acctManage', 'Add / edit accounts & icons'], ['loansView', 'View loans'], ['loansManage', 'Manage loans'],
         ['wealthView', 'View wealth'], ['wealthManage', 'Manage wealth'], ['budgetsView', 'View budgets & recurring'], ['budgetsManage', 'Manage budgets & recurring'],
-        ['goalsView', 'View savings goals'], ['goalsManage', 'Manage savings goals'], ['catsManage', 'Manage categories & icons'], ['reportsView', 'View reports'], ['exportData', 'Export / backup']
+        ['goalsView', 'View savings goals'], ['goalsManage', 'Manage savings goals'], ['noticesView', 'View notices & reply'], ['noticesPost', 'Post notices'], ['catsManage', 'Manage categories & icons'], ['reportsView', 'View reports'], ['exportData', 'Export / backup']
     ];
-    const ALLV = { txView: true, acctView: true, loansView: true, wealthView: true, budgetsView: true, reportsView: true, goalsView: true };
+    const ALLV = { txView: true, acctView: true, loansView: true, wealthView: true, budgetsView: true, reportsView: true, goalsView: true, noticesView: true };
     const PRESETS = {
         none: {}, view: Object.assign({ txEdit: 'none', txDelete: 'none' }, ALLV),
         staff: Object.assign({ txAdd: true, txEdit: 'own', txDelete: 'none' }, ALLV),
-        full: Object.assign({ txAdd: true, txEdit: 'all', txDelete: 'all', acctManage: true, loansManage: true, wealthManage: true, budgetsManage: true, catsManage: true, goalsManage: true, exportData: true }, ALLV)
+        full: Object.assign({ txAdd: true, txEdit: 'all', txDelete: 'all', acctManage: true, loansManage: true, wealthManage: true, budgetsManage: true, catsManage: true, goalsManage: true, noticesPost: true, exportData: true }, ALLV)
     };
     let members = [], openSet = new Set(), panelOpen = false, inviteCode = '';
     function listenMembers() {
@@ -366,6 +373,7 @@
         let h = `<div class="mc-card"><h2>👤 ${esc(MC.orgName || 'Account')}</h2>
           <div class="mc-sub">${esc(MC.name)} · ${esc(MC.email)} · ${isAdmin() ? 'Admin' : 'Member'} · v${esc(window.APP_VERSION || '')}</div>${syncInfo()}`;
         if (isAdmin()) {
+            h += `<h3>Company name</h3><input id="mc-org-name" value="${esc(MC.orgName)}" maxlength="60"><button class="mc-btn alt sm" data-act="rename">Save name</button>`;
             h += `<h3>Invite code</h3><div class="mc-code">${esc(inviteCode || '—')}</div>
               <button class="mc-btn alt sm" data-act="copy">Copy</button><button class="mc-btn alt sm" data-act="newcode">New code</button>
               <div class="mc-sub">Share the code. Anyone who joins starts with no access until you approve them.</div><h3>Members</h3>`;
@@ -403,6 +411,11 @@
                 await db.collection('invites').doc(code).set({ orgId: MC.orgId, active: true, createdAt: FV.serverTimestamp() });
                 if (inviteCode) await db.collection('invites').doc(inviteCode).update({ active: false }).catch(() => {});
                 await mref(MC.uid).update({ inviteCode: code });
+            }
+            else if (act === 'rename') {
+                const v = ($('mc-org-name').value || '').trim();
+                if (!v) { err('Please enter a company name.'); return; }
+                await orgDoc().update({ name: v }); MC.orgName = v; refreshChrome(); renderPanel(); err('Company name saved.');
             }
             else if (act === 'approve') await mref(uid).update({ status: 'active' });
             else if (act === 'suspend') await mref(uid).update({ status: 'suspended' });

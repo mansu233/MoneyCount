@@ -62,6 +62,25 @@ service cloud.firestore {
       }
 
       match /goals/{id}    { allow read: if can(o,'goalsView');   allow create, update: if can(o,'goalsManage');   allow delete: if isAdmin(o); }
+      // Notices board: posters write, everyone with view access reads and replies
+      match /notices/{id} {
+        allow read: if can(o,'noticesView');
+        allow create: if can(o,'noticesPost') && request.resource.data.createdBy == uid();
+        allow update: if isAdmin(o) || (can(o,'noticesPost') && resource.data.createdBy == uid());
+        allow delete: if isAdmin(o);
+      }
+      match /noticeReplies/{id} {
+        allow read: if can(o,'noticesView');
+        allow create: if can(o,'noticesView') && request.resource.data.createdBy == uid();
+        allow update: if isAdmin(o) || resource.data.createdBy == uid();
+        allow delete: if isAdmin(o);
+      }
+      match /noticeReads/{id} {
+        allow read: if can(o,'noticesView');
+        allow create, update: if can(o,'noticesView') && request.resource.data.uid == uid()
+                              && id == request.resource.data.noticeId + '_' + uid();
+        allow delete: if isAdmin(o);
+      }
       match /loans/{id}    { allow read: if can(o,'loansView');   allow create, update: if can(o,'loansManage');   allow delete: if isAdmin(o); }
       match /wealth/{id}   { allow read: if can(o,'wealthView');  allow create, update: if can(o,'wealthManage');  allow delete: if isAdmin(o); }
       match /budgets/{id}  { allow read: if can(o,'budgetsView'); allow create, update: if can(o,'budgetsManage'); allow delete: if isAdmin(o); }
