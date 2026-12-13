@@ -1,0 +1,29 @@
+/* Sync badge, goals, trash, reminders, light theme */
+.sync-badge { display: inline-block; font-size: .65rem; padding: 2px 8px; border-radius: 99px; border: 1px solid; margin-left: 8px; vertical-align: middle; white-space: nowrap; }
+.sync-badge.ok { color: #39ff78; border-color: #39ff78; box-shadow: 0 0 6px #39ff7866; }
+.sync-badge.wait { color: #ffb020; border-color: #ffb020; box-shadow: 0 0 6px #ffb02066; }
+.sync-badge.off { color: #ff5b6e; border-color: #ff5b6e; box-shadow: 0 0 6px #ff5b6e66; }
+
+.due-banner { background: linear-gradient(135deg, #2a1a05, #1a1020); border: 1px solid #ffb020; border-radius: 14px; padding: 10px 12px; cursor: pointer; box-shadow: 0 0 10px #ffb02044; }
+.due-banner.late { border-color: #ff5b6e; box-shadow: 0 0 10px #ff5b6e55; }
+.due-banner b { color: #ffb020; } .due-banner.late b { color: #ff5b6e; }
+.due-banner small { display: block; color: #c9b58a; margin-top: 2px; }
+.due-row { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; margin: 6px 0; border: 1px solid #00e5ff2a; border-radius: 10px; background: #0d1230; }
+.due-row.late { border-color: #ff5b6e88; } .due-row .d { color: #ffb020; font-size: .8rem; } .due-row.late .d { color: #ff5b6e; }
+
+.goal-card { display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, #0d1230, #101a4a); border: 1px solid #39ff7855; border-radius: 16px; padding: 12px; margin: 10px 0; box-shadow: 0 0 10px #39ff7822; }
+.goal-card .info { flex: 1; min-width: 0; } .goal-card .info small { color: #8fa3c9; display: block; }
+.goal-card .btns { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.goal-card .btns button, .fbtn { background: transparent; color: #00e5ff; border: 1px solid #00e5ff; border-radius: 8px; padding: 5px 10px; font-family: inherit; font-size: .8rem; cursor: pointer; }
+.fbtn.bad { color: #ff5b6e; border-color: #ff5b6e; } .fbtn.ok { color: #39ff78; border-color: #39ff78; }
+.g-ring-mini { display: flex; align-items: center; gap: 10px; }
+.fform input { width: 100%; padding: 10px; margin: 6px 0; font-family: inherit; box-sizing: border-box; }
+.fform label { color: #8fa3c9; font-size: .8rem; }
+.trash-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; margin: 8px 0; border: 1px solid #ff5b6e44; border-radius: 10px; background: #0d1230; }
+.trash-row small { color: #8fa3c9; display: block; }
+#goals-list, #trash-list { max-width: 900px; }
+@media (min-width: 900px) { html:not([data-view="mobile"]) #goals-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } }
+
+/* Light theme: invert the whole page, then put images back. Neon colors become deep, readable tones. */
+html[data-theme="light"] { filter: invert(1) hue-rotate(180deg) contrast(.96); }
+html[data-theme="light"] img, html[data-theme="light"] video { filter: invert(1) hue-rotate(180deg); }

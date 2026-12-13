@@ -33,6 +33,7 @@
         sheet.classList.add('open');
     }
     const closeSheet = () => sheet.classList.remove('open');
+    window.mcOpenSheet = openSheet; window.mcCloseSheet = closeSheet;
     sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('#mc-sheet-x')) closeSheet(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 

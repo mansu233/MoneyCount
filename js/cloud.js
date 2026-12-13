@@ -80,6 +80,7 @@
           toDoc: t => Object.assign(strip(t), { accountIds: (t.type === 'transfer' ? [t.fromAccountId, t.toAccountId] : [t.accountId]).filter(x => x != null) }) },
         { name: 'wealth', view: () => P('wealthView'), write: () => P('wealthManage'), local: arrLocal('wealth'), toDoc: strip },
         { name: 'loans', view: () => P('loansView'), write: () => P('loansManage'), local: arrLocal('loans'), toDoc: strip },
+        { name: 'goals', view: () => P('goalsView'), write: () => P('goalsManage'), local: arrLocal('goals'), toDoc: strip },
         { name: 'recurring', view: () => P('budgetsView'), write: () => P('budgetsManage'), local: arrLocal('recurringRules'), toDoc: strip },
         { name: 'budgets', view: () => P('budgetsView'), write: () => P('budgetsManage'),
           local: () => Object.entries(state.budgets || {}).map(([c, l]) => ({ id: enc(c), data: { cat: c, limit: Number(l) } })), toDoc: strip },
@@ -142,6 +143,8 @@
             state.accounts = M('accounts').map(d => { const o = strip(d); const base = Number(o.base) || 0; delete o.base; o.balance = r2(base + (e[o.id] || 0)); return o; }).sort(byId);
             state.wealth = M('wealth').map(strip).sort(byId);
             state.loans = M('loans').map(strip).sort(byId);
+            state.goals = M('goals').map(strip).sort(byId);
+            try { localStorage.setItem('manskit_goals', JSON.stringify(state.goals)); } catch (x) { /* ignore */ }
             state.recurringRules = M('recurring').map(strip).sort(byId);
             const b = {}; M('budgets').forEach(d => { b[d.cat] = d.limit; }); state.budgets = b;
             const cats = k => M('categories').filter(d => d.kind === k).sort((x, y) => (x.ord || 0) - (y.ord || 0)).map(d => d.name);
@@ -170,9 +173,33 @@
             if (!ops.length) return;
             if (!c.write()) { revert = true; return; }
             ops.forEach(o => colRef(c.name).doc(o.id).set(o.set, { merge: true }).catch(onWriteErr));
+            track();
         });
         if (revert) { alert('You do not have permission to change that. It has been undone.'); rebuildAll(); }
     }
+
+
+    // ---------- sync status + trash (used by features.js) ----------
+    MC.pending = 0;
+    const fire = () => { try { window.dispatchEvent(new Event('mc-sync')); } catch (e) { /* ignore */ } };
+    function track() {
+        MC.pending++; fire();
+        db.waitForPendingWrites().then(() => { MC.pending = Math.max(0, MC.pending - 1); fire(); }).catch(() => {});
+    }
+    const TRASH_COLS = ['transactions', 'accounts', 'wealth', 'loans', 'recurring', 'goals'];
+    MC.trashList = async function () {
+        if (!isAdmin()) return [];
+        const names = {};
+        try { (await orgDoc().collection('members').get()).forEach(d => { names[d.id] = d.data().name || d.data().email || d.id; }); } catch (e) { /* ignore */ }
+        const out = [];
+        for (const n of TRASH_COLS) {
+            const snap = await colRef(n).where('deleted', '==', true).get();
+            snap.forEach(d => { const x = d.data(); out.push({ col: n, id: d.id, data: x, by: names[x.updatedBy] || '', at: x.updatedAt && x.updatedAt.toDate ? x.updatedAt.toDate().getTime() : 0 }); });
+        }
+        return out.sort((a, b) => b.at - a.at);
+    };
+    MC.trashRestore = (col, id) => colRef(col).doc(id).set({ deleted: false, updatedAt: FV.serverTimestamp(), updatedBy: MC.uid }, { merge: true });
+    MC.trashPurge = (col, id) => colRef(col).doc(id).delete();
 
     // ---------- login / company gate ----------
     const css = document.createElement('style');
@@ -313,13 +340,13 @@
         ['txView', 'View transactions'], ['txAdd', 'Add transactions'], ['txEdit', 'Edit transactions', 'lvl'], ['txDelete', 'Delete transactions', 'lvl'],
         ['acctView', 'View accounts'], ['acctManage', 'Add / edit accounts & icons'], ['loansView', 'View loans'], ['loansManage', 'Manage loans'],
         ['wealthView', 'View wealth'], ['wealthManage', 'Manage wealth'], ['budgetsView', 'View budgets & recurring'], ['budgetsManage', 'Manage budgets & recurring'],
-        ['catsManage', 'Manage categories & icons'], ['reportsView', 'View reports'], ['exportData', 'Export / backup']
+        ['goalsView', 'View savings goals'], ['goalsManage', 'Manage savings goals'], ['catsManage', 'Manage categories & icons'], ['reportsView', 'View reports'], ['exportData', 'Export / backup']
     ];
-    const ALLV = { txView: true, acctView: true, loansView: true, wealthView: true, budgetsView: true, reportsView: true };
+    const ALLV = { txView: true, acctView: true, loansView: true, wealthView: true, budgetsView: true, reportsView: true, goalsView: true };
     const PRESETS = {
         none: {}, view: Object.assign({ txEdit: 'none', txDelete: 'none' }, ALLV),
         staff: Object.assign({ txAdd: true, txEdit: 'own', txDelete: 'none' }, ALLV),
-        full: Object.assign({ txAdd: true, txEdit: 'all', txDelete: 'all', acctManage: true, loansManage: true, wealthManage: true, budgetsManage: true, catsManage: true, exportData: true }, ALLV)
+        full: Object.assign({ txAdd: true, txEdit: 'all', txDelete: 'all', acctManage: true, loansManage: true, wealthManage: true, budgetsManage: true, catsManage: true, goalsManage: true, exportData: true }, ALLV)
     };
     let members = [], openSet = new Set(), panelOpen = false, inviteCode = '';
     function listenMembers() {

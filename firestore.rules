@@ -61,6 +61,7 @@ service cloud.firestore {
         allow delete: if isAdmin(o);
       }
 
+      match /goals/{id}    { allow read: if can(o,'goalsView');   allow create, update: if can(o,'goalsManage');   allow delete: if isAdmin(o); }
       match /loans/{id}    { allow read: if can(o,'loansView');   allow create, update: if can(o,'loansManage');   allow delete: if isAdmin(o); }
       match /wealth/{id}   { allow read: if can(o,'wealthView');  allow create, update: if can(o,'wealthManage');  allow delete: if isAdmin(o); }
       match /budgets/{id}  { allow read: if can(o,'budgetsView'); allow create, update: if can(o,'budgetsManage'); allow delete: if isAdmin(o); }
