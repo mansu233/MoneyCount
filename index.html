@@ -123,6 +123,7 @@
 </script>
 
 <link rel="stylesheet" href="css/neon.css">
+<link rel="stylesheet" href="css/layout.css">
 </head>
 <body>
     <!-- Password Lock Screen -->
@@ -144,7 +145,7 @@
                 <img src="logo.png" alt="MoneyCount logo" style="width:32px; height:32px; border-radius:8px;">
                 <div>
                     <h1 class="logo" style="line-height:1;">MoneyCount</h1>
-                    <div style="font-size:0.75rem; font-weight:600; letter-spacing:1px; color:#555; line-height:1; margin-top:2px;">MoneyCount</div>
+                    <div id="app-subtitle" class="mc-company"></div>
                 </div>
             </div>
             <div class="header-actions">
@@ -172,7 +173,7 @@
         <main id="page-dashboard" class="page active-page">
 
             <!-- MONEY ACCOUNTS SECTION -->
-            <section class="dashboard-section">
+            <section class="dashboard-section sec-accounts">
                 <div class="section-header">
                     <h2>MONEY ACCOUNTS</h2>
                     <span id="account-count">0 accounts</span>
@@ -186,7 +187,7 @@
             <hr class="bw-divider">
 
             <!-- RECENT TRANSACTIONS PREVIEW (last 5) -->
-            <section class="dashboard-section">
+            <section class="dashboard-section sec-tx">
                 <div class="section-header">
                     <h2>RECENT TRANSACTIONS</h2>
                     <span id="tx-count">0 records</span>
@@ -200,7 +201,7 @@
             <hr class="bw-divider">
 
             <!-- WEALTH PREVIEW -->
-            <section class="dashboard-section">
+            <section class="dashboard-section sec-wealth">
                 <div class="section-header">
                     <h2>WEALTH & ASSETS</h2>
                 </div>
@@ -213,7 +214,7 @@
             <hr class="bw-divider">
 
             <!-- LOANS PREVIEW -->
-            <section class="dashboard-section">
+            <section class="dashboard-section sec-loans">
                 <div class="section-header">
                     <h2>LOANS & DEBTS</h2>
                 </div>
@@ -224,20 +225,22 @@
                 </div>
             </section>
             <hr class="bw-divider">
+        </main>
 
-            <!-- QUICK NAVIGATION TOOLS -->
-            <section class="dashboard-section">
-                <h2>MENU & TOOLS</h2>
-                <div class="grid-menu">
-                    <button class="bw-btn" data-modal="report-modal">📊 Reports</button>
-                    <button class="bw-btn" data-modal="categories-modal">🏷️ Categories</button>
-                    <button class="bw-btn" data-modal="recurring-modal">🔁 Recurring</button>
-                    <button class="bw-btn" data-modal="budgets-modal">💵 Budgets</button>
-                    <button class="bw-btn" data-modal="backup-modal">💾 Backup & Sync</button>
-                    <button class="bw-btn" data-modal="settings-modal">⚙️ Settings</button>
-                    <button class="bw-btn" id="install-app-btn" style="display:none;">📲 Install App</button>
-                </div>
-            </section>
+        <!-- ==================== MORE PAGE ==================== -->
+        <main id="page-more" class="page">
+            <div class="page-header">
+                <h2>⋯ More</h2>
+                <button class="back-btn" data-page="dashboard">← Home</button>
+            </div>
+            <div class="grid-menu">
+                <button class="bw-btn" data-modal="report-modal">📊 Reports</button>
+                <button class="bw-btn" data-modal="categories-modal">🏷️ Categories</button>
+                <button class="bw-btn" data-modal="recurring-modal">🔁 Recurring</button>
+                <button class="bw-btn" data-modal="budgets-modal">💵 Budgets</button>
+                <button class="bw-btn" data-modal="backup-modal">💾 Backup &amp; Export</button>
+                <button class="bw-btn" id="install-app-btn" style="display:none;">📲 Install App</button>
+            </div>
         </main>
 
         <!-- ==================== TRANSACTIONS PAGE ==================== -->
@@ -291,6 +294,7 @@
             <button class="nav-btn" data-page="transactions">💳<br>Transactions</button>
             <button class="nav-btn" data-page="wealth">💰<br>Wealth</button>
             <button class="nav-btn" data-page="loans">📄<br>Loans</button>
+            <button class="nav-btn" data-page="more">⋯<br>More</button>
         </nav>
     </div>
 
@@ -394,7 +398,7 @@
             <button class="bw-btn outline" id="export-wealth-csv-btn" style="margin-top:8px;">💰 Export Wealth (CSV)</button>
             <button class="bw-btn outline" id="export-loans-csv-btn" style="margin-top:8px;">📄 Export Loans (CSV)</button>
             <hr style="margin:15px 0; border:0; border-top:1px solid #ddd;">
-            <p style="font-weight:bold; margin-bottom:8px;">☁️ Cloud Backup (Firebase)</p>
+            <p id="old-cloud-title" style="font-weight:bold; margin-bottom:8px;">☁️ Cloud Backup (Firebase)</p>
 
             <div id="firebase-auth-box">
                 <input type="email" id="firebase-email" placeholder="Email">
@@ -502,6 +506,7 @@
     <script src="js/cloud.js"></script>
     <script src="js/charts.js"></script>
     <script src="js/icons.js"></script>
+    <script src="js/layout.js"></script>
 
     <script>
         // Dashboard date display (date only — no time)

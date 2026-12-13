@@ -1,0 +1,69 @@
+/* MoneyCount layout: responsive cards, desktop sidebar, redesigned Home. Loads after neon.css. */
+.mc-company { font-size: .75rem; letter-spacing: 1px; color: #8fa3c9; line-height: 1; margin-top: 3px; min-height: .8rem; }
+.app-header { position: sticky; top: 0; z-index: 400; background: rgba(7, 9, 22, .93); backdrop-filter: blur(6px); padding: 10px 2px !important; }
+.page > hr, #page-dashboard > hr, .bw-divider { display: none !important; }
+#old-cloud-title, #firebase-auth-box, #firebase-logged-in-box { display: none !important; }
+
+/* ---------- Home grid (phone: one column) ---------- */
+#page-dashboard { display: grid; grid-template-columns: 1fr; gap: 14px; }
+#page-dashboard > * { min-width: 0; margin: 0; }
+#dashboard-totals { order: 1; } .mc-quick { order: 2; } .sec-accounts { order: 3; }
+#mc-charts { order: 4; } .sec-tx { order: 5; } .sec-wealth { order: 6; } .sec-loans { order: 7; }
+.sec-tx, .sec-wealth, .sec-loans, #mc-charts {
+    background: linear-gradient(160deg, #0d1230, #0a0f28); border: 1px solid #00e5ff2a;
+    border-radius: 18px; padding: 14px; box-shadow: 0 0 14px #00e5ff14;
+}
+.sec-wealth .list-item { border-left: 3px solid #b388ff !important; }
+.sec-loans .list-item { border-left: 3px solid #ffb020 !important; }
+.sec-tx .list-item { padding: 10px 12px !important; }
+
+/* net worth hero */
+#dashboard-totals > div {
+    background: linear-gradient(135deg, #0d1b4a, #1b1450) !important; border: 1px solid #00e5ff66 !important;
+    border-radius: 20px !important; padding: 20px !important; margin: 0 !important; box-shadow: 0 0 24px #00e5ff33;
+}
+#dashboard-totals > div > div:first-child { font-size: 1.7rem !important; color: #00e5ff; text-shadow: 0 0 12px #00e5ff88; margin-bottom: 8px !important; }
+#dashboard-totals > div > div:last-child { font-size: .85rem !important; color: #8fa3c9 !important; line-height: 1.7; }
+
+/* quick buttons */
+.mc-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mc-quick button { padding: 14px 6px; border-radius: 14px; font-weight: bold; font-size: .95rem; cursor: pointer; background: transparent; border: 1px solid; font-family: inherit; }
+.mc-quick .q-in { color: #39ff78; border-color: #39ff78; box-shadow: 0 0 10px #39ff7855; }
+.mc-quick .q-ex { color: #ff5b6e; border-color: #ff5b6e; box-shadow: 0 0 10px #ff5b6e55; }
+.mc-quick .q-tr { color: #00e5ff; border-color: #00e5ff; box-shadow: 0 0 10px #00e5ff55; }
+
+/* account tiles (phone: swipe sideways) */
+#accounts-list { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; }
+#accounts-list .list-item {
+    flex: 0 0 235px; scroll-snap-align: start; flex-direction: column !important; align-items: stretch !important;
+    justify-content: flex-start !important; gap: 14px; padding: 16px !important; border-radius: 18px !important;
+    background: linear-gradient(135deg, #101a4a, #1a1250) !important; border: 1px solid #00e5ff55 !important; box-shadow: 0 0 16px #00e5ff22;
+}
+#accounts-list .list-item > div:last-child { width: 100%; justify-content: space-between; }
+#accounts-list .list-item > div:last-child > span { font-size: 1.25rem; font-weight: bold; color: #fff; }
+
+/* More page tiles */
+#page-more .grid-menu { grid-template-columns: 1fr 1fr; gap: 12px; }
+#page-more .bw-btn { padding: 22px 8px; border-radius: 16px; font-size: 1rem; margin: 0; }
+
+/* ---------- Desktop / tablet ---------- */
+@media (min-width: 900px) {
+    #app { padding: 0 28px 28px 228px !important; max-width: 1560px; margin: 0 auto; }
+    .bottom-nav {
+        top: 0; bottom: 0; left: 0; right: auto; width: 200px; flex-direction: column; justify-content: flex-start;
+        padding-top: 24px; border-top: none !important; border-right: 1px solid #00e5ff66 !important; box-shadow: 4px 0 14px #00e5ff22;
+    }
+    .nav-btn { flex: none; text-align: left; padding: 15px 20px !important; font-size: .95rem; border-right: none !important; border-bottom: 1px solid #00e5ff14 !important; }
+    .nav-btn br { display: none; }
+    .nav-btn::first-line { font-size: 1.1rem; }
+    #page-dashboard { grid-template-columns: repeat(12, 1fr); gap: 18px; }
+    #dashboard-totals, .mc-quick, .sec-accounts { grid-column: 1 / -1; }
+    #mc-charts { grid-column: 1 / 8; align-self: start; } .sec-tx { grid-column: 8 / -1; align-self: start; }
+    .sec-wealth { grid-column: 1 / 7; align-self: start; } .sec-loans { grid-column: 7 / -1; align-self: start; }
+    #accounts-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: visible; }
+    #accounts-list .list-item { flex: initial; }
+    #dashboard-totals > div > div:first-child { font-size: 2.2rem !important; }
+    .mc-quick { max-width: 560px; }
+    #full-tx-list, #full-wealth-list, #full-loans-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+    #page-more .grid-menu { grid-template-columns: repeat(4, 1fr); }
+}
