@@ -463,6 +463,11 @@ function renderTransactionsList(containerId, limit, countElId) {
         });
     }
 
+    if (containerId === 'full-tx-list' && state.monthFilter && state.monthFilter !== 'all') {
+        feed = feed.filter(i => { const d = new Date(i.data.date); return !isNaN(d) && (d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')) === state.monthFilter; });
+    }
+    if (containerId === 'full-tx-list') { state._txTotal = feed.length; limit = state.txShown || 20; }
+
     const countEl = document.getElementById(countElId) || document.getElementById('tx-count');
     if (countEl) countEl.innerText = `${feed.length} records`;
 
@@ -484,7 +489,7 @@ function renderTransactionsList(containerId, limit, countElId) {
             const color = t.type === 'income' ? 'green' : t.type === 'expense' ? 'red' : 'blue';
 
             return `
-                <div class="list-item" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee;">
+                <div class="list-item" data-sk="${item.sortKey}" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee;">
                     <div>
                         <strong>${t.date}</strong> <span style="font-size:0.8em; color:#666;">${accountDetailText}</span><br>
                         <span style="font-size:0.85em; background:#eee; padding:1px 4px; border-radius:3px;">${t.category || 'General'}</span> 
@@ -507,7 +512,7 @@ function renderTransactionsList(containerId, limit, countElId) {
         const tag = isInterest ? 'Loan Interest' : 'Loan Payment';
 
         return `
-            <div class="list-item" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee;">
+            <div class="list-item" data-sk="${item.sortKey}" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee;">
                 <div>
                     <strong>${h.date}</strong> <span style="font-size:0.8em; color:#666;">[🏦 ${item.loanName}]</span><br>
                     <span style="font-size:0.85em; background:#eee; padding:1px 4px; border-radius:3px;">${tag}</span> 

@@ -1,0 +1,89 @@
+/* MoneyCount multi-screen layout. Loads after layout.css. */
+
+/* The old global search bar is replaced by controls on the Transactions screen */
+.search-filter-wrapper { display: none !important; }
+#dashboard-live-date { display: none !important; }
+
+/* Home keeps only: overview, quick buttons, recent transactions */
+.sec-accounts, .sec-wealth, .sec-loans { display: none !important; }
+.sec-glance { order: 3; display: grid; gap: 12px; background: none !important; border: none !important; padding: 0 !important; box-shadow: none !important; }
+.sec-tx { order: 4 !important; }
+#mc-charts { order: 9; }
+
+/* sticky screen headers: Back / close is always on screen */
+.page-header { position: sticky; top: 0; z-index: 300; background: rgba(7, 9, 22, .94); backdrop-filter: blur(6px); padding: 10px 0 !important; }
+html:not([data-view="mobile"]) .page-header { top: 0; }
+
+/* nav: phone shows the combined tab, desktop shows separate ones */
+.desk-only { display: none !important; }
+.nav-btn { font-size: .72rem; }
+@media (min-width: 900px) {
+    html:not([data-view="mobile"]) .desk-only { display: block !important; }
+    html:not([data-view="mobile"]) .mob-only { display: none !important; }
+}
+
+/* Home glance cards */
+.g-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.g-card { background: linear-gradient(160deg, #0d1230, #0a0f28); border: 1px solid #00e5ff2a; border-radius: 14px; padding: 10px 6px; cursor: pointer; }
+.g-card small { display: block; color: #8fa3c9; font-size: .7rem; }
+.g-card b { font-size: .95rem; }
+.g-title { display: flex; justify-content: space-between; align-items: center; color: #39ff78; font-weight: bold; margin: 4px 2px; font-size: .85rem; letter-spacing: 1px; }
+.g-title a { color: #00e5ff; font-size: .75rem; font-weight: normal; cursor: pointer; }
+.g-tiles { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x mandatory; }
+.g-tile { flex: 0 0 150px; scroll-snap-align: start; border-radius: 16px; padding: 12px; cursor: pointer; background: linear-gradient(135deg, #101a4a, #1a1250); border: 1px solid #00e5ff55; box-shadow: 0 0 12px #00e5ff22; }
+.g-tile small { color: #8fa3c9; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-tile b { color: #fff; }
+.g-wl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.g-wl .g-card { text-align: left; padding: 12px; }
+.g-wl .w { border-left: 3px solid #b388ff; } .g-wl .l { border-left: 3px solid #ffb020; }
+@media (min-width: 900px) { html:not([data-view="mobile"]) .g-tile { flex: 0 0 210px; } html:not([data-view="mobile"]) .sec-glance { grid-column: 1 / -1; } }
+
+/* Accounts screen */
+.mc-total { font-size: 1.5rem; font-weight: bold; color: #00e5ff; text-shadow: 0 0 10px #00e5ff88; margin: 6px 2px 12px; }
+#page-accounts #accounts-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); overflow: visible; gap: 12px; }
+#page-accounts #accounts-list .list-item { flex: initial; cursor: pointer; }
+
+/* Transactions controls, date headings, load more */
+.mc-txbar { display: grid; gap: 8px; margin: 6px 0 10px; }
+.mc-txbar .row { display: flex; gap: 8px; }
+.mc-txbar input, .mc-txbar select { flex: 1; min-width: 0; padding: 10px; font-family: inherit; }
+.mc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.mc-chips button { background: transparent; color: #8fa3c9; border: 1px solid #00e5ff44; border-radius: 999px; padding: 6px 14px; font-family: inherit; cursor: pointer; }
+.mc-chips button.on { color: #00e5ff; border-color: #00e5ff; box-shadow: 0 0 10px #00e5ff66; background: #00e5ff14; }
+.mc-dh { color: #39ff78; font-size: .8rem; letter-spacing: 1px; margin: 12px 2px 4px; grid-column: 1 / -1; }
+.mc-more { width: 100%; margin: 12px 0; }
+
+/* Wealth / Loans switch */
+.mc-seg { display: flex; margin: 8px 0 12px; border: 1px solid #00e5ff66; border-radius: 12px; overflow: hidden; }
+.mc-seg button { flex: 1; padding: 10px; background: transparent; color: #8fa3c9; border: none; font-family: inherit; cursor: pointer; }
+.mc-seg button.on { background: #00e5ff1f; color: #00e5ff; text-shadow: 0 0 8px #00e5ff; }
+.mc-hist-btn { background: none; border: none; color: #00e5ff; font-family: inherit; cursor: pointer; padding: 4px 0; font-size: .8rem; }
+
+/* slide-up sheet (phone) / centered panel (desktop) */
+#mc-sheet { position: fixed; inset: 0; z-index: 6500; background: rgba(3, 5, 15, .85); display: none; align-items: flex-end; justify-content: center; }
+#mc-sheet.open { display: flex; }
+#mc-sheet .sheet { width: 100%; max-width: 720px; height: 92vh; background: #0d1230; border: 1px solid #00e5ff; border-radius: 20px 20px 0 0; box-shadow: 0 0 24px #00e5ff44; display: flex; flex-direction: column; animation: mc-up .25s ease-out; }
+#mc-sheet .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #00e5ff33; color: #00e5ff; font-weight: bold; }
+#mc-sheet .body { overflow-y: auto; padding: 12px 16px 24px; flex: 1; }
+@keyframes mc-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (min-width: 900px) { html:not([data-view="mobile"]) #mc-sheet { align-items: center; } html:not([data-view="mobile"]) #mc-sheet .sheet { height: 80vh; border-radius: 20px; } }
+
+/* floating buttons */
+.mc-fab { position: fixed; right: 16px; z-index: 450; width: 48px; height: 48px; border-radius: 50%; background: #070916; color: #00e5ff; border: 1px solid #00e5ff; box-shadow: 0 0 14px #00e5ff77; font-size: 1.4rem; cursor: pointer; display: none; }
+#fab-add { bottom: 78px; display: block; } #fab-top { bottom: 136px; }
+@media (min-width: 900px) { html:not([data-view="mobile"]) #fab-add { bottom: 24px; } html:not([data-view="mobile"]) #fab-top { bottom: 82px; } }
+
+/* forced Mobile view on a wide screen: centered phone-width column */
+html[data-view="mobile"] body { max-width: 430px; margin: 0 auto; box-shadow: 0 0 40px #00e5ff22; }
+html[data-view="mobile"] .bottom-nav { left: 50%; transform: translateX(-50%); max-width: 430px; }
+html[data-view="mobile"] .mc-fab { right: calc(50% - 200px); }
+@media (min-width: 900px) { html:not([data-view="mobile"]) .sec-tx { grid-column: 1 / -1 !important; } }
+
+/* keep grid columns from growing wider than the screen */
+#page-dashboard { grid-template-columns: minmax(0, 1fr); }
+.sec-glance { grid-template-columns: minmax(0, 1fr); }
+.sec-glance > div { min-width: 0; }
+@media (min-width: 900px) { html:not([data-view="mobile"]) #page-dashboard { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+
+/* only the active screen shows (the Home grid rule used to override this) */
+#page-dashboard:not(.active-page) { display: none !important; }

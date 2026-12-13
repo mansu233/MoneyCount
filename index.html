@@ -124,6 +124,7 @@
 
 <link rel="stylesheet" href="css/neon.css">
 <link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/screens.css">
 </head>
 <body>
     <!-- Password Lock Screen -->
@@ -149,6 +150,7 @@
                 </div>
             </div>
             <div class="header-actions">
+                <button class="icon-btn" id="view-toggle" title="Switch view: Auto / Desktop / Mobile">A</button>
                 <button class="icon-btn" data-modal="settings-modal">⚙️</button>
             </div>
         </header>
@@ -171,6 +173,11 @@
 
         <!-- ==================== DASHBOARD PAGE ==================== -->
         <main id="page-dashboard" class="page active-page">
+            <section class="dashboard-section sec-glance">
+                <div id="glance-month"></div>
+                <div id="glance-accounts"></div>
+                <div id="glance-wl"></div>
+            </section>
 
             <!-- MONEY ACCOUNTS SECTION -->
             <section class="dashboard-section sec-accounts">
@@ -225,6 +232,28 @@
                 </div>
             </section>
             <hr class="bw-divider">
+        </main>
+
+        <!-- ==================== ACCOUNTS PAGE ==================== -->
+        <main id="page-accounts" class="page">
+            <div class="page-header">
+                <h2>🏦 Accounts</h2>
+                <button class="back-btn" data-page="dashboard">← Home</button>
+            </div>
+            <div id="accounts-total" class="mc-total"></div>
+            <div id="accounts-host"></div>
+            <div class="inline-actions">
+                <button class="bw-btn" data-modal="add-account-modal">+ Add Account</button>
+            </div>
+        </main>
+
+        <!-- ==================== INSIGHTS PAGE ==================== -->
+        <main id="page-insights" class="page">
+            <div class="page-header">
+                <h2>📈 Insights</h2>
+                <button class="back-btn" data-page="dashboard">← Home</button>
+            </div>
+            <div id="insights-host"></div>
         </main>
 
         <!-- ==================== MORE PAGE ==================== -->
@@ -285,15 +314,18 @@
         <!-- Bottom Splash / App Version Footer -->
         <footer style="text-align: center; padding: 20px 0 10px 0; font-size: 0.8rem; color: #666; border-top: 1px solid #eee; margin-top: 30px;">
             <p style="margin: 0; font-weight: bold; letter-spacing: 0.5px;">MoneyCount</p>
-            <p style="margin: 4px 0 0 0;">Version v1.3.0</p>
+            <p style="margin: 4px 0 0 0;" data-app-version></p>
         </footer>
 
         <!-- Bottom Navigation -->
         <nav class="bottom-nav">
             <button class="nav-btn active" data-page="dashboard">🏠<br>Home</button>
+            <button class="nav-btn" data-page="accounts">🏦<br>Accounts</button>
             <button class="nav-btn" data-page="transactions">💳<br>Transactions</button>
-            <button class="nav-btn" data-page="wealth">💰<br>Wealth</button>
-            <button class="nav-btn" data-page="loans">📄<br>Loans</button>
+            <button class="nav-btn desk-only" data-page="insights">📈<br>Insights</button>
+            <button class="nav-btn wl mob-only" data-page="wealth">💰<br>Wealth &amp; Loans</button>
+            <button class="nav-btn desk-only" data-page="wealth">💰<br>Wealth</button>
+            <button class="nav-btn desk-only" data-page="loans">📄<br>Loans</button>
             <button class="nav-btn" data-page="more">⋯<br>More</button>
         </nav>
     </div>
@@ -507,6 +539,7 @@
     <script src="js/charts.js"></script>
     <script src="js/icons.js"></script>
     <script src="js/layout.js"></script>
+    <script src="js/screens.js"></script>
 
     <script>
         // Dashboard date display (date only — no time)
