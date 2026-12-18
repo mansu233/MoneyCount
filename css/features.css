@@ -27,3 +27,14 @@
 /* Light theme: invert the whole page, then put images back. Neon colors become deep, readable tones. */
 html[data-theme="light"] { filter: invert(1) hue-rotate(180deg) contrast(.96); }
 html[data-theme="light"] img, html[data-theme="light"] video { filter: invert(1) hue-rotate(180deg); }
+
+/* loan / asset history summaries */
+.hs { margin: 6px 0; font-size: .85rem; }
+.hs b { color: #e8f6ff; }
+.hs-bar { height: 6px; background: #1a2145; border-radius: 6px; overflow: hidden; margin: 5px 0 6px; }
+.hs-bar i { display: block; height: 100%; background: linear-gradient(90deg, #00e5ff, #39ff78); box-shadow: 0 0 6px #39ff78; }
+div[style*="border-left: 2px solid #ccc"] { display: none !important; }
+.mc-hist-btn { display: none !important; }
+.hf-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 6px 0 10px; }
+.hf-sum div { background: #0d1230; border: 1px solid #00e5ff2a; border-radius: 12px; padding: 8px 4px; }
+.hf-sum small { display: block; color: #8fa3c9; font-size: .7rem; }

@@ -244,15 +244,25 @@
     function showAuth() {
         card(`<div class="mc-sub">Sign in to your company books</div>
           <input id="mc-email" type="email" placeholder="Email" autocomplete="username">
-          <input id="mc-pass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+          <div style="position:relative"><input id="mc-pass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password" style="padding-right:46px;box-sizing:border-box"><button type="button" id="mc-eye" title="Show / hide password" style="position:absolute;right:6px;top:6px;background:none;border:none;color:#00e5ff;font-size:1.2rem;cursor:pointer;padding:4px 8px">👁</button></div>
+          <input id="mc-pass2" type="password" placeholder="Confirm password" autocomplete="new-password" style="display:none">
           <div class="mc-err" id="mc-err"></div>
           <button class="mc-btn" id="mc-login">Log in</button>
           <button class="mc-btn alt" id="mc-signup">Create account</button>
           <button class="mc-btn alt" id="mc-forgot" style="border-color:transparent;box-shadow:none;font-weight:normal">Forgot password?</button>
           <div class="mc-sub" style="text-align:center;margin-top:8px">v${esc(window.APP_VERSION || '')}</div>`);
         const cred = () => [$('mc-email').value.trim(), $('mc-pass').value];
-        $('mc-login').onclick = () => { const [e, p] = cred(); if (!e || !p) return err('Enter email and password.'); err('Signing in…'); auth.signInWithEmailAndPassword(e, p).catch(x => err(x.message)); };
-        $('mc-signup').onclick = () => { const [e, p] = cred(); if (!e || p.length < 6) return err('Enter an email and a password of 6+ characters.'); err('Creating account…'); auth.createUserWithEmailAndPassword(e, p).catch(x => err(x.message)); };
+        $('mc-eye').onclick = () => { const show = $('mc-pass').type === 'password'; ['mc-pass', 'mc-pass2'].forEach(i => { $(i).type = show ? 'text' : 'password'; }); $('mc-eye').textContent = show ? '🙈' : '👁'; };
+        $('mc-login').onclick = () => { const [e, p] = cred(); $('mc-pass2').style.display = 'none'; if (!e || !p) return err('Enter email and password.'); err('Signing in…'); auth.signInWithEmailAndPassword(e, p).catch(x => err(x.message)); };
+        $('mc-signup').onclick = () => {
+            const [e, p] = cred(), c2 = $('mc-pass2');
+            if (c2.style.display === 'none') {
+                if (!e || p.length < 6) return err('Enter an email and a password of 6+ characters.');
+                c2.style.display = ''; c2.focus(); return err('Type the password again to confirm, then tap Create account.');
+            }
+            if (p !== c2.value) return err('The two passwords do not match.');
+            err('Creating account…'); auth.createUserWithEmailAndPassword(e, p).catch(x => err(x.message));
+        };
         $('mc-forgot').onclick = () => { const [e] = cred(); if (!e) return err('Enter your email first.'); auth.sendPasswordResetEmail(e).then(() => err('Reset link sent — check your inbox.')).catch(x => err(x.message)); };
     }
 

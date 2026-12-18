@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   './js/screens.js',
   './js/features.js',
   './js/notices.js',
+  './js/history.js',
   './js/firebase-config.js',
   './js/firebase-backup.js',
   './logo.png',
