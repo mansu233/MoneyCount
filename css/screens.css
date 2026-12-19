@@ -87,3 +87,9 @@ html[data-view="mobile"] .mc-fab { right: calc(50% - 200px); }
 
 /* only the active screen shows (the Home grid rule used to override this) */
 #page-dashboard:not(.active-page) { display: none !important; }
+
+/* More menu button in the header (phone); desktop uses the sidebar */
+@media (min-width: 900px) { html:not([data-view="mobile"]) #more-btn { display: none !important; } }
+.mc-qs { display: grid; gap: 8px; margin: 8px 0 14px; }
+.mc-qs > div { display: flex; justify-content: space-between; align-items: center; background: #0d1230; border: 1px solid #00e5ff2a; border-radius: 12px; padding: 8px 12px; }
+.sh-text { width: 100%; box-sizing: border-box; padding: 10px; font-family: inherit; font-size: .8rem; }

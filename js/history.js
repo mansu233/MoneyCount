@@ -18,6 +18,7 @@
     const findLoan = id => (S().loans || []).find(l => String(l.id) === String(id));
     const findAsset = id => (S().wealth || []).find(w => String(w.id) === String(id));
     const OUT = 'color:#ff5b6e', IN = 'color:#39ff78';
+    const shareBtn = (k, id) => (window.mcCanShare && mcCanShare()) ? '<button class="fbtn" style="margin:0 0 8px" data-sh="' + k + '" data-id="' + id + '">📤 Share as text</button> ' : '';
 
     // ---------- loans ----------
     function loanStats(l) {
@@ -44,7 +45,7 @@
         sheet(l.name + ' · ' + (l.type === 'taken' ? 'Loan taken' : 'Loan given'),
             '<div class="hf-sum"><div><small>Original</small><b>' + esc(money(st.orig)) + '</b></div><div><small>Paid</small><b style="' + IN + '">' + esc(money(st.paid)) + '</b></div><div><small>Remaining</small><b style="color:#00e5ff">' + esc(money(st.rem)) + '</b></div></div>' +
             '<div class="hs-bar"><i style="width:' + pct + '%"></i></div><div class="sub-text" style="margin-bottom:8px">' + pct + '% paid' + (st.interest ? ' · interest added ' + esc(money(st.interest)) : '') + (l.interestRate ? ' · ' + esc(l.interestRate) + '% per year' : '') + (l.dueDate ? ' · due ' + esc(nice(l.dueDate)) : '') + '</div>' +
-            (manage && st.rem > 0 ? '<button class="bw-btn" data-hf="pay" data-id="' + l.id + '">+ Add payment</button>' : '') + rows);
+            shareBtn('loan', l.id) + (manage && st.rem > 0 ? '<button class="bw-btn" data-hf="pay" data-id="' + l.id + '">+ Add payment</button>' : '') + rows);
     }
     function payForm(l) {
         const st = loanStats(l);
@@ -81,7 +82,7 @@
         const chTxt = (st.ch >= 0 ? '+' : '−') + money(Math.abs(st.ch)) + (st.pct != null ? ' (' + (st.ch >= 0 ? '+' : '−') + Math.abs(st.pct).toFixed(1) + '%)' : '');
         sheet(w.name + ' · Asset',
             '<div class="hf-sum"><div><small>Opening</small><b>' + esc(money(st.open)) + '</b></div><div><small>Current</small><b style="color:#00e5ff">' + esc(money(st.cur)) + '</b></div><div><small>Change</small><b style="' + (st.ch >= 0 ? IN : OUT) + '">' + esc(chTxt) + '</b></div></div>' +
-            spark(rs.map(r => r.val)) + (manage ? '<button class="bw-btn" data-hf="upd" data-id="' + w.id + '">+ Update value</button>' : '') + rows);
+            spark(rs.map(r => r.val)) + shareBtn('asset', w.id) + (manage ? '<button class="bw-btn" data-hf="upd" data-id="' + w.id + '">+ Update value</button>' : '') + rows);
     }
     function updForm(w) {
         sheet('Update value · ' + w.name, '<div class="fform"><div class="sub-text">Current value: <b>' + esc(money(w.value)) + '</b></div>' +
@@ -172,5 +173,6 @@
         const o = window[fn]; if (typeof o !== 'function') return;
         window[fn] = function () { const r = o.apply(this, arguments); try { decorate(); } catch (e) { console.error(fn, e); } return r; };
     });
+    window.mcLoanStats = loanStats; window.mcLoanRows = loanRows; window.mcWealthStats = wealthStats; window.mcWealthRows = wealthRows;
     try { decorate(); } catch (e) { /* next render completes it */ }
 })();

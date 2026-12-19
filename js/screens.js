@@ -133,11 +133,11 @@
             const acc = (s.accounts || []).find(a => String(a.id) === b.dataset.id); if (!acc) return;
             const txs = (s.transactions || []).filter(t => !t.deleted && (String(t.accountId) === String(acc.id) || String(t.fromAccountId) === String(acc.id) || String(t.toAccountId) === String(acc.id)))
                 .sort((a, b2) => (new Date(b2.date) - new Date(a.date))).slice(0, 60);
-            openSheet(acc.name + '  ·  ' + money(acc.balance), txs.length ? txs.map(t => {
+            openSheet(acc.name + '  ·  ' + money(acc.balance), (window.mcCanShare && mcCanShare() ? '<button class="fbtn" style="margin-bottom:8px" data-sh="acct" data-id="' + acc.id + '">📤 Share as text</button>' : '') + (txs.length ? txs.map(t => {
                 const out = t.type === 'expense' || (t.type === 'transfer' && String(t.fromAccountId) === String(acc.id));
                 const col = t.type === 'transfer' ? '#00e5ff' : out ? '#ff5b6e' : '#39ff78';
                 return '<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px"><div><b>' + esc(t.category || (t.type === 'transfer' ? 'Transfer' : 'General')) + '</b><div class="sub-text">' + esc(t.date) + ' · ' + esc(t.note || '') + '</div></div><b style="color:' + col + '">' + (out ? '-' : '+') + esc(money(t.amount)) + '</b></div>';
-            }).join('') : '<p class="sub-text">No transactions for this account yet.</p>');
+            }).join('') : '<p class="sub-text">No transactions for this account yet.</p>'));
         }
     });
 
@@ -151,8 +151,6 @@
         });
     }
     function markPage(p) {
-        document.querySelectorAll('.mc-seg button').forEach(b => b.classList.toggle('on', b.dataset.go === p));
-        document.querySelectorAll('.nav-btn.wl').forEach(b => b.classList.toggle('active', p === 'wealth' || p === 'loans'));
         const top = $('fab-top'); if (top) top.style.display = 'none';
         const add = $('fab-add'); if (add) add.style.display = (p === 'dashboard' || p === 'transactions' || p === 'accounts') && can('txAdd') ? 'block' : 'none';
     }
@@ -167,7 +165,26 @@
         window.addEventListener('scroll', () => { top.style.display = window.scrollY > 500 ? 'block' : 'none'; }, { passive: true });
     }
 
-    function refresh() { place(); glance(); txBar(); decorateTx(); decorateWealth(); seg(); setToggle(); }
+    function moreBtn() {
+        if ($('more-btn')) return;
+        const host = document.querySelector('.header-actions'); if (!host) return;
+        const b = document.createElement('button'); b.className = 'icon-btn'; b.id = 'more-btn'; b.title = 'Menu'; b.textContent = '☰'; b.setAttribute('data-go', 'more');
+        host.insertBefore(b, host.firstChild);
+    }
+    function quickSettings() {
+        const more = $('page-more'); if (!more) return;
+        let q = $('mc-qs');
+        if (!q) {
+            q = document.createElement('div'); q.id = 'mc-qs'; q.className = 'mc-qs';
+            q.innerHTML = '<div><span>Theme (light / dark)</span><span id="qs-theme"></span></div><div><span>View: Auto / Desktop / Mobile</span><span id="qs-view"></span></div>';
+            const hdr = more.querySelector('.page-header'); hdr.parentNode.insertBefore(q, hdr.nextSibling);
+        }
+        const vt = $('view-toggle'), th = $('theme-toggle');
+        if (vt && vt.parentNode.id !== 'qs-view') $('qs-view').appendChild(vt);
+        if (th && th.parentNode.id !== 'qs-theme') $('qs-theme').appendChild(th);
+    }
+
+    function refresh() { place(); glance(); txBar(); decorateTx(); decorateWealth(); moreBtn(); quickSettings(); setToggle(); }
 
     ['renderAll', 'renderTransactionsList', 'renderWealthList', 'showPage'].forEach(fn => {
         const o = window[fn]; if (typeof o !== 'function') return;

@@ -24,6 +24,7 @@ const PRECACHE_URLS = [
   './js/features.js',
   './js/notices.js',
   './js/history.js',
+  './js/share.js',
   './js/firebase-config.js',
   './js/firebase-backup.js',
   './logo.png',
