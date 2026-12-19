@@ -464,7 +464,7 @@ function renderTransactionsList(containerId, limit, countElId) {
     }
 
     if (containerId === 'full-tx-list' && state.monthFilter && state.monthFilter !== 'all') {
-        feed = feed.filter(i => { const d = new Date(i.data.date); return !isNaN(d) && (d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')) === state.monthFilter; });
+        feed = feed.filter(i => { const d = new Date(i.data.date); return !isNaN(d) && (String(state.monthFilter).length === 4 ? String(d.getFullYear()) === String(state.monthFilter) : (d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')) === state.monthFilter); });
     }
     if (containerId === 'full-tx-list') { state._txTotal = feed.length; limit = state.txShown || 20; }
 

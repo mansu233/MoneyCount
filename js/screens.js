@@ -74,7 +74,8 @@
         const list = $('full-tx-list'); if (!list || $('mc-txbar')) return;
         const s = S(); if (!s) return;
         if (!s.monthFilter) s.monthFilter = curKey();
-        const opts = ['<option value="all">All time</option>']; const d = new Date();
+        const yrs = [...new Set((s.transactions || []).map(t => new Date(t.date).getFullYear()).filter(y => !isNaN(y)))]; const cy = new Date().getFullYear(); if (!yrs.includes(cy)) yrs.push(cy); yrs.sort((a, b) => b - a);
+        const opts = ['<option value="all"' + (s.monthFilter === 'all' ? ' selected' : '') + '>All time</option>'].concat(yrs.map(y => '<option value="' + y + '"' + (String(y) === s.monthFilter ? ' selected' : '') + '>' + (y === cy ? 'This year · ' + y : 'Year ' + y) + '</option>')); const d = new Date();
         for (let i = 0; i < 12; i++) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); const k = x.getFullYear() + '-' + pad(x.getMonth() + 1); opts.push('<option value="' + k + '"' + (k === s.monthFilter ? ' selected' : '') + '>' + x.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + '</option>'); }
         const bar = document.createElement('div'); bar.id = 'mc-txbar'; bar.className = 'mc-txbar';
         bar.innerHTML = '<div class="row"><input id="tx-search" type="text" placeholder="Search notes, dates, amounts..."><select id="tx-month">' + opts.join('') + '</select></div>' +
@@ -184,7 +185,15 @@
         if (th && th.parentNode.id !== 'qs-theme') $('qs-theme').appendChild(th);
     }
 
-    function refresh() { place(); glance(); txBar(); decorateTx(); decorateWealth(); moreBtn(); quickSettings(); setToggle(); }
+    function glanceYear() {
+        const s = S(), gm = $('glance-month'); if (!s || !gm) return;
+        let el = $('glance-year'); if (!el) { el = document.createElement('div'); el.id = 'glance-year'; gm.parentNode.insertBefore(el, gm.nextSibling); }
+        if (!can('reportsView')) { el.innerHTML = ''; return; }
+        const cyr = new Date().getFullYear(); let yi = 0, ye = 0;
+        (s.transactions || []).forEach(t => { if (t.deleted) return; const d = new Date(t.date); if (isNaN(d) || d.getFullYear() !== cyr) return; const a = Number(t.amount) || 0; if (t.type === 'income') yi += a; else if (t.type === 'expense') ye += a; });
+        el.innerHTML = '<div class="g-card" data-go="insights" style="display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;flex-wrap:wrap"><span>📅 <b>' + cyr + '</b> so far</span><span style="font-size:.8rem"><span style="color:#39ff78">↑ ' + esc(money(yi)) + '</span> &nbsp; <span style="color:#ff5b6e">↓ ' + esc(money(ye)) + '</span> &nbsp; <b style="color:' + (yi - ye >= 0 ? '#00e5ff' : '#ff5b6e') + '">= ' + esc(money(yi - ye)) + '</b></span></div>';
+    }
+    function refresh() { place(); glance(); glanceYear(); txBar(); decorateTx(); decorateWealth(); moreBtn(); quickSettings(); setToggle(); }
 
     ['renderAll', 'renderTransactionsList', 'renderWealthList', 'showPage'].forEach(fn => {
         const o = window[fn]; if (typeof o !== 'function') return;

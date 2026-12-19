@@ -56,6 +56,8 @@
             const k = mkey(t.date), d = new Date(t.date);
             if (o.per === 'this' && k !== cur) return false;
             if (o.per === 'last' && k !== last) return false;
+            if (o.per === 'year' && d.getFullYear() !== now.getFullYear()) return false;
+            if (o.per === 'lastyear' && d.getFullYear() !== now.getFullYear() - 1) return false;
             if (o.per === 'custom') { if (isNaN(d)) return false; if (from && d < from) return false; if (to && d > to) return false; }
             if (q) {
                 const hay = [t.note, t.category, t.date, String(t.amount), acctName(t.accountId), acctName(t.fromAccountId), acctName(t.toAccountId)].join(' ').toLowerCase();
@@ -76,7 +78,7 @@
         return { L, inc, exp };
     }
     function perLabel(o) {
-        if (o.per === 'this') return 'This month'; if (o.per === 'last') return 'Last month';
+        if (o.per === 'this') return 'This month'; if (o.per === 'last') return 'Last month'; if (o.per === 'year') return 'This year (' + new Date().getFullYear() + ')'; if (o.per === 'lastyear') return 'Last year (' + (new Date().getFullYear() - 1) + ')';
         if (o.per === 'custom') return (o.from || 'start') + ' to ' + (o.to || 'today'); return 'All time';
     }
     function build(o) {
@@ -111,7 +113,7 @@
         sheet('Share statement as text',
             '<div class="fform"><label>Search a person or word (name in a loan, or in notes / category / account)</label><input id="sh-q" value="' + esc(pre.q || '') + '" placeholder="e.g. Ali">' +
             '<label>Type</label><select id="sh-type" style="width:100%;padding:10px;font-family:inherit">' + [['all', 'All'], ['income', 'Income'], ['expense', 'Expense'], ['transfer', 'Transfer']].map(([k, l]) => '<option value="' + k + '"' + ((pre.type || 'all') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
-            '<label>Period</label><select id="sh-per" style="width:100%;padding:10px;font-family:inherit">' + [['this', 'This month'], ['last', 'Last month'], ['all', 'All time'], ['custom', 'Custom dates']].map(([k, l]) => '<option value="' + k + '"' + (per === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+            '<label>Period</label><select id="sh-per" style="width:100%;padding:10px;font-family:inherit">' + [['this', 'This month'], ['last', 'Last month'], ['year', 'This year'], ['lastyear', 'Last year'], ['all', 'All time'], ['custom', 'Custom dates']].map(([k, l]) => '<option value="' + k + '"' + (per === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
             '<div id="sh-range" style="' + (per === 'custom' ? '' : 'display:none') + '"><label>From</label><input id="sh-from" type="date" value="' + esc(from) + '"><label>To</label><input id="sh-to" type="date" value="' + esc(to) + '"></div>' +
             '<label style="display:block;margin-top:8px"><input type="checkbox" id="sh-loans" style="width:auto"' + (pre.inclLoans === false ? '' : ' checked') + '> Include loans (matching the name)</label>' +
             '<label style="display:block"><input type="checkbox" id="sh-tx" style="width:auto" checked> Include income &amp; expenses</label>' +
@@ -137,7 +139,8 @@
         else if (act === 'tx') {
             const mf = s.monthFilter, pre = { q: s.searchQuery || '', type: s.searchFilterType || 'all', inclLoans: !!(s.searchQuery) };
             const now = new Date(), cur = mkey(now), last = mkey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-            if (!mf || mf === 'all') pre.per = 'all'; else if (mf === cur) pre.per = 'this'; else if (mf === last) pre.per = 'last';
+            if (/^\d{4}$/.test(mf || '')) { pre.per = Number(mf) === now.getFullYear() ? 'year' : Number(mf) === now.getFullYear() - 1 ? 'lastyear' : 'custom'; if (pre.per === 'custom') { pre.from = mf + '-01-01'; pre.to = mf + '-12-31'; } }
+            else if (!mf || mf === 'all') pre.per = 'all'; else if (mf === cur) pre.per = 'this'; else if (mf === last) pre.per = 'last';
             else { const [y, m] = mf.split('-').map(Number); pre.per = 'custom'; pre.from = mf + '-01'; pre.to = mf + '-' + pad(new Date(y, m, 0).getDate()); }
             form(pre);
         } else if (act === 'build') {

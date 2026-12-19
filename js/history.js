@@ -313,11 +313,17 @@
         }).join('');
         sheet(w.name + ' · Investment',
             '<div class="hf-sum"><div><small>Invested</small><b>' + esc(money(st.inv)) + '</b></div><div><small>Current value</small><b style="color:#00e5ff">' + esc(money(st.cur)) + '</b></div><div><small>Profit / loss</small><b style="' + (st.profit >= 0 ? IN : OUT) + '">' + (st.profit >= 0 ? '+' : '−') + esc(money(Math.abs(st.profit))) + esc(pc) + '</b></div></div>' +
-            (w.reminder ? '<div class="sub-text" style="margin-bottom:6px">⏰ Monthly deposit ' + esc(money(w.reminder.amount)) + ' on day ' + esc(w.reminder.day) + '</div>' : '') +
+            yearGainLine(w) + (w.reminder ? '<div class="sub-text" style="margin-bottom:6px">⏰ Monthly deposit ' + esc(money(w.reminder.amount)) + ' on day ' + esc(w.reminder.day) + '</div>' : '') +
             spark2(rs.map(r => r.val), rs.map(r => r.inv)) +
             (window.mcCanShare && mcCanShare() ? '<button class="fbtn" style="margin:0 0 8px" data-sh="asset" data-id="' + w.id + '">📤 Share as text</button> ' : '') +
             (manage ? '<button class="fbtn" style="margin:0 0 8px" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' +
                 '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px"><button class="bw-btn" style="margin:0" data-hf="fund-dep" data-id="' + w.id + '">+ Deposit</button><button class="bw-btn" style="margin:0" data-hf="fund-val" data-id="' + w.id + '">Update value</button><button class="bw-btn outline" style="margin:0" data-hf="fund-wd" data-id="' + w.id + '">Withdraw</button></div>' : '') + rows);
+    }
+    function yearGainLine(w) {
+        const gain = y => (w.history || []).reduce((s, h) => { if (h.type === 'deposit' || h.type === 'withdraw') return s; const d = new Date(h.iso || h.date); return !isNaN(d) && d.getFullYear() === y ? s + Number(h.amount || 0) : s; }, 0);
+        const cy = new Date().getFullYear(), g = gain(cy), p = gain(cy - 1), f = n => (n >= 0 ? '+' : '−') + money(Math.abs(n));
+        if (!g && !p) return '';
+        return '<div class="sub-text" style="margin-bottom:6px">📅 Value gain from updates: <b style="' + (g >= 0 ? IN : OUT) + '">' + cy + ' ' + esc(f(g)) + '</b>' + (p ? ' · ' + (cy - 1) + ' ' + esc(f(p)) : '') + '</div>';
     }
     function fundActions(w) {
         sheet(w.name, '<div class="fform"><button class="bw-btn" data-hf="fund-dep" data-id="' + w.id + '">+ Deposit (money I added)</button><button class="bw-btn" data-hf="fund-val" data-id="' + w.id + '">Update value (from my statement)</button><button class="bw-btn outline" data-hf="fund-wd" data-id="' + w.id + '">Withdraw (money I took out)</button>' + cancelBtn('back-asset', w.id) + '</div>');
