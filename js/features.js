@@ -117,10 +117,20 @@
         const out = [];
         (s.recurringRules || []).forEach(r => { const d = daysTo(r.nextDueDate); if (d != null && d <= window_) out.push({ d, kind: 'bill', name: r.note || r.category || 'Recurring bill', amount: r.amount, type: r.type, date: r.nextDueDate }); });
         (s.loans || []).forEach(l => { const d = daysTo(l.dueDate); if (d != null && d <= window_) out.push({ d, kind: 'loan', name: l.name, amount: l.amount !== undefined ? l.amount : l.originalAmount, type: l.type, date: l.dueDate }); });
+        (s.wealth || []).forEach(w => {
+            if (w.kind !== 'fund' || !w.reminder || !(Number(w.reminder.amount) > 0) || !(Number(w.reminder.day) > 0)) return;
+            const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+            const mk = (yy, mm) => yy + '-' + String(mm + 1).padStart(2, '0');
+            const done = (w.history || []).some(h => { if (h.type !== 'deposit') return false; const d = new Date(h.iso || h.date); return !isNaN(d) && mk(d.getFullYear(), d.getMonth()) === mk(y, m); });
+            const dueIn = (yy, mm) => { const last = new Date(yy, mm + 1, 0).getDate(); return mk(yy, mm) + '-' + String(Math.min(Number(w.reminder.day), last)).padStart(2, '0'); };
+            let due = dueIn(y, m);
+            if (done || (w.dateAdded && w.dateAdded > due)) { const n = new Date(y, m + 1, 1); due = dueIn(n.getFullYear(), n.getMonth()); }
+            const d = daysTo(due); if (d != null && d <= window_) out.push({ d, kind: 'fund', name: w.name, amount: w.reminder.amount, type: 'fund', date: due, fundId: w.id });
+        });
         return out.sort((a, b) => a.d - b.d);
     }
     const dueText = d => d < 0 ? 'Overdue by ' + (-d) + (d === -1 ? ' day' : ' days') : d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due in ' + d + ' days';
-    const dueLine = it => (it.kind === 'loan' ? (it.type === 'given' ? '💸 Collect from ' : '🏦 Pay to ') : '🔁 ') + it.name;
+    const dueLine = it => it.kind === 'fund' ? '📈 Deposit to ' + it.name : (it.kind === 'loan' ? (it.type === 'given' ? '💸 Collect from ' : '🏦 Pay to ') : '🔁 ') + it.name;
     function glanceDue() {
         const host = document.querySelector('.sec-glance'); if (!host) return;
         let el = $('glance-due'); if (!el) { el = document.createElement('div'); el.id = 'glance-due'; host.insertBefore(el, host.firstChild); }
@@ -132,7 +142,7 @@
     }
     function dueSheet() {
         const items = dueItems(30);
-        sheet('Upcoming payments (30 days)', items.length ? items.map(i => '<div class="due-row ' + (i.d < 0 ? 'late' : '') + '"><div>' + esc(dueLine(i)) + '<div class="d">' + esc(dueText(i.d)) + ' · ' + esc(niceDate(i.date)) + '</div></div><b>' + esc(money(i.amount)) + '</b></div>').join('') : '<p class="sub-text">Nothing due in the next 30 days.</p>');
+        sheet('Upcoming payments (30 days)', items.length ? items.map(i => '<div class="due-row ' + (i.d < 0 ? 'late' : '') + '"><div>' + esc(dueLine(i)) + '<div class="d">' + esc(dueText(i.d)) + ' · ' + esc(niceDate(i.date)) + '</div></div><div style="text-align:right"><b>' + esc(money(i.amount)) + '</b>' + (i.kind === 'fund' ? '<br><button class="fbtn ok" style="margin-top:4px" data-hf="quick-dep" data-id="' + i.fundId + '">Record deposit</button>' : '') + '</div></div>').join('') : '<p class="sub-text">Nothing due in the next 30 days.</p>');
     }
     function decorateLoans() {
         document.querySelectorAll('#full-loans-list .list-item, #dashboard-loans-list .list-item').forEach(row => {

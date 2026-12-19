@@ -62,6 +62,7 @@
         return { open, cur, ch: r2(ch), pct: open ? ch / open * 100 : null };
     }
     function wealthRows(w) {
+        if (w.kind === 'fund') return fundRows(w);
         const st = wealthStats(w); let val = st.open;
         const rows = [{ date: w.dateAdded ? nice(w.dateAdded) : '', label: 'Opening value', amt: st.open, val: r2(val), kind: 'open' }];
         (w.history || []).forEach(h => { val += Number(h.amount || 0); rows.push({ id: h.id, date: h.date, label: Number(h.amount) >= 0 ? 'Value increased' : 'Value decreased', note: h.note, by: h.by, amt: Number(h.amount), val: r2(val), kind: 'change' }); });
@@ -75,6 +76,7 @@
             pts.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#39ff78"/>').join('') + '</svg>';
     }
     function wealthPanel(w) {
+        if (w.kind === 'fund') return fundPanel(w);
         const st = wealthStats(w), manage = can('wealthManage'), rs = wealthRows(w);
         const rows = rs.map(r => '<div class="due-row"><div><b>' + esc(r.label) + '</b><div class="sub-text" style="font-size:.78rem">' + esc(r.date) + (r.note ? ' · ' + esc(r.note) : '') + (r.by ? ' · ' + esc(r.by) : '') + '</div></div>' +
             '<div style="text-align:right"><b style="' + (r.kind === 'open' ? '' : r.amt >= 0 ? IN : OUT) + '">' + (r.kind === 'open' ? '' : r.amt >= 0 ? '+' : '−') + esc(money(Math.abs(r.amt))) + '</b><div class="sub-text" style="font-size:.75rem">Value ' + esc(money(r.val)) + '</div>' +
@@ -105,7 +107,7 @@
             e.stopPropagation(); e.preventDefault();
             const w = findAsset(t.dataset.id); if (!w) return;
             if (!can('wealthManage')) { alert('You do not have permission to update assets.'); return; }
-            updForm(w);
+            if (w.kind === 'fund') fundActions(w); else updForm(w);
         }
     }, true);
 
@@ -134,6 +136,31 @@
             if (!w.history) w.history = [];
             w.history.push({ id: Date.now(), amount: ch, date: nice(d), iso: d, note: ($('hw-note').value || '').trim() || 'Asset Update', by: who() });
             w.value = r2(Number(w.value || 0) + ch); saveState(); redraw(); wealthPanel(w);
+        } else if (act === 'fund-act') { const w = findAsset(id); if (w) fundActions(w);
+        } else if (act === 'fund-dep') { const w = findAsset(id); if (w && can('wealthManage')) depForm(w);
+        } else if (act === 'fund-val') { const w = findAsset(id); if (w && can('wealthManage')) valForm(w);
+        } else if (act === 'fund-wd') { const w = findAsset(id); if (w && can('wealthManage')) wdForm(w);
+        } else if (act === 'save-fdep') {
+            const w = findAsset(id); if (!w || !can('wealthManage')) return; const amt = Number($('fd-amt').value);
+            if (!(amt > 0)) { alert('Please enter a valid amount.'); return; }
+            fundDeposit(w, amt, $('fd-date').value || iso(), ($('fd-note').value || '').trim() || 'Monthly deposit'); saveState(); redraw(); fundPanel(w);
+        } else if (act === 'save-fval') {
+            const w = findAsset(id); if (!w || !can('wealthManage')) return; const nv = Number($('fv-amt').value);
+            if (!(nv >= 0) || $('fv-amt').value === '') { alert('Please enter the current total value.'); return; }
+            const ch = r2(nv - Number(w.value || 0)); if (!ch) { alert('That is the same as the current value, so nothing changed.'); return; }
+            const d = $('fv-date').value || iso(); if (!w.history) w.history = [];
+            w.history.push({ id: Date.now(), type: 'value', amount: ch, inv: 0, date: nice(d), iso: d, note: ($('fv-note').value || '').trim() || 'Value update', by: who() });
+            w.value = r2(nv); saveState(); redraw(); fundPanel(w);
+        } else if (act === 'save-fwd') {
+            const w = findAsset(id); if (!w || !can('wealthManage')) return; const amt = Number($('fw-amt').value), cur = Number(w.value || 0);
+            if (!(amt > 0)) { alert('Please enter a valid amount.'); return; }
+            if (amt > cur + 0.001) { alert('You cannot withdraw more than the current value.'); return; }
+            const red = cur > 0 ? r2(Number(w.invested || 0) * (amt / cur)) : 0, d = $('fw-date').value || iso(); if (!w.history) w.history = [];
+            w.history.push({ id: Date.now(), type: 'withdraw', amount: -amt, inv: -red, date: nice(d), iso: d, note: ($('fw-note').value || '').trim() || 'Withdrawal', by: who() });
+            w.value = r2(cur - amt); w.invested = r2(Number(w.invested || 0) - red); saveState(); redraw(); fundPanel(w);
+        } else if (act === 'quick-dep') {
+            const w = findAsset(id); if (!w || !can('wealthManage') || !w.reminder) return;
+            fundDeposit(w, Number(w.reminder.amount), iso(), 'Monthly deposit'); saveState(); closeSheet(); redraw(); alert('Deposit of ' + money(w.reminder.amount) + ' recorded in ' + w.name + '.');
         } else if (act === 'edit-loan') { const l = findLoan(id); if (l && can('loansManage')) editLoanForm(l);
         } else if (act === 'edit-asset') { const w = findAsset(id); if (w && can('wealthManage')) editAssetForm(w);
         } else if (act === 'edit-lentry') { const l = findLoan(id), h = l && entryOf(l, el.dataset.eid); if (h && can('loansManage')) editLoanEntryForm(l, h);
@@ -152,6 +179,11 @@
             const name = ($('ea-name').value || '').trim(), open = Number($('ea-open').value);
             if (!name || !(open > 0)) { alert('Please enter a name and a valid opening value.'); return; }
             w.name = name; w.value = r2(open + st.ch); w.dateAdded = $('ea-date').value || w.dateAdded;
+            if ($('ea-kind').value === 'fund') {
+                w.kind = 'fund'; w.invested = r2(Number($('ea-inv').value) || 0);
+                const ra = Number($('ea-ramt').value), rd = Math.min(28, Math.max(1, Math.round(Number($('ea-rday').value) || 0)));
+                if (ra > 0 && Number($('ea-rday').value) > 0) w.reminder = { amount: ra, day: rd }; else delete w.reminder;
+            } else { delete w.kind; delete w.invested; delete w.reminder; }
             saveState(); redraw(); wealthPanel(w);
         } else if (act === 'save-lentry') {
             const l = findLoan(id), h = l && entryOf(l, el.dataset.eid); if (!h || !can('loansManage')) return;
@@ -160,6 +192,7 @@
             if (rem < 0) { alert('That would make the remaining balance negative.'); return; }
             const d = $('ee-date').value || iso(); h.amount = amt; h.date = nice(d); h.iso = d; h.note = ($('ee-note').value || '').trim(); l.amount = rem;
             saveState(); redraw(); loanPanel(l);
+        } else if (act === 'save-aentry' && (findAsset(id) || {}).kind === 'fund') { const w = findAsset(id); saveFundEntry(w, entryOf(w, el.dataset.eid));
         } else if (act === 'save-aentry') {
             const w = findAsset(id), h = w && entryOf(w, el.dataset.eid); if (!h || !can('wealthManage')) return;
             const amt = Number($('ee-amt').value); if (!(amt > 0)) { alert('Please enter a valid amount.'); return; }
@@ -171,6 +204,7 @@
             const h = l.history[i], it = h.kind === 'interest';
             if (!confirm(it ? 'Delete this interest of ' + money(h.amount) + '? It will be subtracted from the remaining balance.' : 'Delete the payment of ' + money(h.amount) + '? It will be added back to the remaining balance.')) return;
             l.amount = r2(Number(l.amount || 0) + (it ? -Number(h.amount) : Number(h.amount))); l.history.splice(i, 1); saveState(); redraw(); loanPanel(l);
+        } else if (act === 'del-asset' && (findAsset(id) || {}).kind === 'fund') { const w = findAsset(id); delFundEntry(w, el.dataset.eid);
         } else if (act === 'del-asset') {
             const w = findAsset(id); if (!w || !can('wealthManage')) return; const i = (w.history || []).findIndex(h => String(h.id) === el.dataset.eid); if (i < 0) return;
             const h = w.history[i];
@@ -194,7 +228,7 @@
         document.querySelectorAll('#full-wealth-list .list-item, #dashboard-wealth-list .list-item').forEach(row => {
             if (row.dataset.hs) return;
             const b = row.querySelector('.update-wealth-btn'); const w = b && findAsset(b.dataset.id); const head = row.querySelector('div'); if (!w || !head) return;
-            row.dataset.hs = '1'; const st = wealthStats(w);
+            row.dataset.hs = '1'; if (w.kind === 'fund') { fundCard(head, w); return; } const st = wealthStats(w);
             const d = document.createElement('div'); d.className = 'hs';
             d.innerHTML = 'Opening <b>' + esc(money(st.open)) + '</b> · Current <b style="color:#00e5ff">' + esc(money(st.cur)) + '</b> · Change <b style="' + (st.ch >= 0 ? IN : OUT) + '">' + (st.ch >= 0 ? '+' : '−') + esc(money(Math.abs(st.ch))) + (st.pct != null ? ' (' + Math.abs(st.pct).toFixed(1) + '%)' : '') + '</b>' +
                 '<br><button class="fbtn" data-hf="asset" data-id="' + w.id + '">Full history (' + (1 + (w.history || []).length) + ')</button> ' + (can('wealthManage') ? '<button class="fbtn" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' : '');
@@ -224,6 +258,10 @@
         sheet('Edit asset · ' + w.name, '<div class="fform"><label>Name</label><input id="ea-name" value="' + esc(w.name) + '">' +
             '<label>Opening value (the current value follows: opening + all changes)</label><input id="ea-open" type="number" inputmode="decimal" value="' + esc(st.open) + '">' +
             '<label>Start date</label><input id="ea-date" type="date" value="' + esc(w.dateAdded || iso()) + '">' +
+            '<label>Type</label><select id="ea-kind" style="width:100%;padding:10px;font-family:inherit"><option value="regular"' + (w.kind === 'fund' ? '' : ' selected') + '>Regular asset</option><option value="fund"' + (w.kind === 'fund' ? ' selected' : '') + '>Investment / mutual fund</option></select>' +
+            '<div id="ea-fund" style="' + (w.kind === 'fund' ? '' : 'display:none') + '"><label>Total invested so far</label><input id="ea-inv" type="number" inputmode="decimal" value="' + esc(w.kind === 'fund' ? (w.invested || 0) : wealthStats(w).cur) + '">' +
+            '<label>Monthly deposit amount (optional, for reminders)</label><input id="ea-ramt" type="number" inputmode="decimal" value="' + esc((w.reminder && w.reminder.amount) || '') + '">' +
+            '<label>Deposit day of the month (1 to 28)</label><input id="ea-rday" type="number" inputmode="numeric" min="1" max="28" value="' + esc((w.reminder && w.reminder.day) || '') + '"></div>' +
             '<button class="bw-btn" data-hf="save-asset" data-id="' + w.id + '">Save changes</button>' + cancelBtn('back-asset', w.id) + '</div>');
     }
     function editLoanEntryForm(l, h) {
@@ -233,6 +271,7 @@
             '<button class="bw-btn" data-hf="save-lentry" data-id="' + l.id + '" data-eid="' + h.id + '">Save changes</button>' + cancelBtn('back-loan', l.id) + '</div>');
     }
     function editAssetEntryForm(w, h) {
+        if (w.kind === 'fund') return fundEntryForm(w, h);
         const a = Number(h.amount || 0);
         sheet('Edit entry · ' + w.name, '<div class="fform"><label>What happened?</label><select id="ee-dir" style="width:100%;padding:10px;font-family:inherit"><option value="1"' + (a >= 0 ? ' selected' : '') + '>Value increased (+)</option><option value="-1"' + (a < 0 ? ' selected' : '') + '>Value decreased (−)</option></select>' +
             '<label>Amount</label><input id="ee-amt" type="number" inputmode="decimal" value="' + esc(Math.abs(a)) + '"><label>Date</label><input id="ee-date" type="date" value="' + esc(toIso(h.iso || h.date)) + '">' +
@@ -240,6 +279,112 @@
             '<button class="bw-btn" data-hf="save-aentry" data-id="' + w.id + '" data-eid="' + h.id + '">Save changes</button>' + cancelBtn('back-asset', w.id) + '</div>');
     }
     const entryOf = (item, eid) => (item.history || []).find(h => String(h.id) === String(eid));
+
+
+    // ---------- investment / mutual fund assets ----------
+    const AMBER = 'color:#ffb020', CYAN = 'color:#00e5ff';
+    function fundStats(w) { const inv = Number(w.invested || 0), cur = Number(w.value || 0), pr = r2(cur - inv); return { inv, cur, profit: pr, pct: inv > 0 ? pr / inv * 100 : null }; }
+    function fundRows(w) {
+        const sumA = (w.history || []).reduce((s, h) => s + Number(h.amount || 0), 0), sumI = (w.history || []).reduce((s, h) => s + Number(h.inv || 0), 0);
+        let val = r2(Number(w.value || 0) - sumA), inv = r2(Number(w.invested || 0) - sumI);
+        const rows = [{ date: w.dateAdded ? nice(w.dateAdded) : '', label: 'Opening', amt: val, val, inv, kind: 'open' }];
+        (w.history || []).forEach(h => {
+            val = r2(val + Number(h.amount || 0)); inv = r2(inv + Number(h.inv || 0));
+            const ty = h.type === 'deposit' ? 'deposit' : h.type === 'withdraw' ? 'withdraw' : 'value';
+            rows.push({ id: h.id, date: h.date, label: ty === 'deposit' ? 'Deposit' : ty === 'withdraw' ? 'Withdrawal' : 'Value update', note: h.note, by: h.by, amt: Number(h.amount || 0), val, inv, kind: 'change', ftype: ty });
+        });
+        return rows;
+    }
+    function spark2(a, b) {
+        if (a.length < 2) return '';
+        const W = 300, H = 80, all = a.concat(b), mn = Math.min(...all), mx = Math.max(...all), span = mx - mn || 1;
+        const pts = arr => arr.map((v, i) => Math.round(i / (arr.length - 1) * (W - 20) + 10) + ',' + Math.round(H - 10 - (v - mn) / span * (H - 20))).join(' ');
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="margin:6px 0"><polyline fill="none" stroke="#39ff78" stroke-width="2" stroke-dasharray="5 4" points="' + pts(b) + '"/><polyline fill="none" stroke="#00e5ff" stroke-width="2.5" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #00e5ff88)" points="' + pts(a) + '"/></svg>' +
+            '<div class="sub-text" style="font-size:.75rem"><span style="color:#00e5ff">━ Current value</span> &nbsp; <span style="color:#39ff78">┅ Invested</span></div>';
+    }
+    function fundPanel(w) {
+        const st = fundStats(w), manage = can('wealthManage'), rs = fundRows(w), pc = st.pct != null ? ' (' + (st.profit >= 0 ? '+' : '−') + Math.abs(st.pct).toFixed(1) + '%)' : '';
+        const rows = rs.map(r => {
+            const col = r.kind === 'open' ? '' : r.ftype === 'deposit' ? IN : r.ftype === 'withdraw' ? AMBER : (r.amt >= 0 ? CYAN : OUT);
+            const sign = r.kind === 'open' ? '' : (r.amt >= 0 ? '+' : '−');
+            return '<div class="due-row"><div><b>' + esc(r.label) + '</b><div class="sub-text" style="font-size:.78rem">' + esc(r.date) + (r.note && r.kind !== 'open' ? ' · ' + esc(r.note) : '') + (r.by ? ' · ' + esc(r.by) : '') + '</div></div>' +
+                '<div style="text-align:right"><b style="' + col + '">' + sign + esc(money(Math.abs(r.amt))) + '</b><div class="sub-text" style="font-size:.72rem">Value ' + esc(money(r.val)) + ' · Invested ' + esc(money(r.inv)) + '</div>' +
+                (manage && r.kind !== 'open' ? '<button class="fbtn" style="margin:4px 4px 0 0" data-hf="edit-aentry" data-id="' + w.id + '" data-eid="' + r.id + '">✏️</button><button class="fbtn bad" style="margin-top:4px" data-hf="del-asset" data-id="' + w.id + '" data-eid="' + r.id + '">✕</button>' : '') + '</div></div>';
+        }).join('');
+        sheet(w.name + ' · Investment',
+            '<div class="hf-sum"><div><small>Invested</small><b>' + esc(money(st.inv)) + '</b></div><div><small>Current value</small><b style="color:#00e5ff">' + esc(money(st.cur)) + '</b></div><div><small>Profit / loss</small><b style="' + (st.profit >= 0 ? IN : OUT) + '">' + (st.profit >= 0 ? '+' : '−') + esc(money(Math.abs(st.profit))) + esc(pc) + '</b></div></div>' +
+            (w.reminder ? '<div class="sub-text" style="margin-bottom:6px">⏰ Monthly deposit ' + esc(money(w.reminder.amount)) + ' on day ' + esc(w.reminder.day) + '</div>' : '') +
+            spark2(rs.map(r => r.val), rs.map(r => r.inv)) +
+            (window.mcCanShare && mcCanShare() ? '<button class="fbtn" style="margin:0 0 8px" data-sh="asset" data-id="' + w.id + '">📤 Share as text</button> ' : '') +
+            (manage ? '<button class="fbtn" style="margin:0 0 8px" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px"><button class="bw-btn" style="margin:0" data-hf="fund-dep" data-id="' + w.id + '">+ Deposit</button><button class="bw-btn" style="margin:0" data-hf="fund-val" data-id="' + w.id + '">Update value</button><button class="bw-btn outline" style="margin:0" data-hf="fund-wd" data-id="' + w.id + '">Withdraw</button></div>' : '') + rows);
+    }
+    function fundActions(w) {
+        sheet(w.name, '<div class="fform"><button class="bw-btn" data-hf="fund-dep" data-id="' + w.id + '">+ Deposit (money I added)</button><button class="bw-btn" data-hf="fund-val" data-id="' + w.id + '">Update value (from my statement)</button><button class="bw-btn outline" data-hf="fund-wd" data-id="' + w.id + '">Withdraw (money I took out)</button>' + cancelBtn('back-asset', w.id) + '</div>');
+    }
+    function fundDeposit(w, amt, d, note) {
+        if (!w.history) w.history = [];
+        w.history.push({ id: Date.now(), type: 'deposit', amount: amt, inv: amt, date: nice(d), iso: d, note, by: who() });
+        w.value = r2(Number(w.value || 0) + amt); w.invested = r2(Number(w.invested || 0) + amt);
+    }
+    function depForm(w) {
+        sheet('Deposit · ' + w.name, '<div class="fform"><label>Amount deposited</label><input id="fd-amt" type="number" inputmode="decimal" value="' + esc((w.reminder && w.reminder.amount) || '') + '" placeholder="0.00">' +
+            '<label>Date</label><input id="fd-date" type="date" value="' + iso() + '"><label>Note (optional)</label><input id="fd-note" placeholder="Monthly deposit">' +
+            '<button class="bw-btn" data-hf="save-fdep" data-id="' + w.id + '">Save deposit</button>' + cancelBtn('back-asset', w.id) + '</div>');
+    }
+    function valForm(w) {
+        sheet('Update value · ' + w.name, '<div class="fform"><div class="sub-text">Type the fund’s <b>current total value</b> from your statement. The app works out the gain or loss.</div>' +
+            '<label>Current total value</label><input id="fv-amt" type="number" inputmode="decimal" value="' + esc(w.value) + '"><label>Date</label><input id="fv-date" type="date" value="' + iso() + '">' +
+            '<label>Note (optional)</label><input id="fv-note" placeholder="Value update"><button class="bw-btn" data-hf="save-fval" data-id="' + w.id + '">Save value</button>' + cancelBtn('back-asset', w.id) + '</div>');
+    }
+    function wdForm(w) {
+        sheet('Withdraw · ' + w.name, '<div class="fform"><div class="sub-text">Current value: <b>' + esc(money(w.value)) + '</b>. The amount invested goes down in proportion, so your profit stays correct.</div>' +
+            '<label>Amount withdrawn</label><input id="fw-amt" type="number" inputmode="decimal" placeholder="0.00"><label>Date</label><input id="fw-date" type="date" value="' + iso() + '">' +
+            '<label>Note (optional)</label><input id="fw-note" placeholder="Withdrawal"><button class="bw-btn" data-hf="save-fwd" data-id="' + w.id + '">Save withdrawal</button>' + cancelBtn('back-asset', w.id) + '</div>');
+    }
+    function fundEntryForm(w, h) {
+        const dep = h.type === 'deposit';
+        sheet('Edit entry · ' + w.name, '<div class="fform">' + (dep ? '<label>Amount</label><input id="ee-amt" type="number" inputmode="decimal" value="' + esc(h.amount) + '">' : '<div class="sub-text">The amount of this entry can’t be changed. Delete it and add a new one if it is wrong. You can edit the date and note.</div>') +
+            '<label>Date</label><input id="ee-date" type="date" value="' + esc(toIso(h.iso || h.date)) + '"><label>Note</label><input id="ee-note" value="' + esc(h.note || '') + '">' +
+            '<button class="bw-btn" data-hf="save-aentry" data-id="' + w.id + '" data-eid="' + h.id + '">Save changes</button>' + cancelBtn('back-asset', w.id) + '</div>');
+    }
+    function saveFundEntry(w, h) {
+        if (!w || !h || !can('wealthManage')) return;
+        if (h.type === 'deposit') {
+            const amt = Number($('ee-amt').value); if (!(amt > 0)) { alert('Please enter a valid amount.'); return; }
+            const delta = amt - Number(h.amount); w.value = r2(Number(w.value || 0) + delta); w.invested = r2(Number(w.invested || 0) + delta); h.amount = amt; h.inv = amt;
+        }
+        const d = $('ee-date').value || iso(); h.date = nice(d); h.iso = d; h.note = ($('ee-note').value || '').trim() || h.note;
+        saveState(); redraw(); fundPanel(w);
+    }
+    function delFundEntry(w, eid) {
+        if (!w || !can('wealthManage')) return; const i = (w.history || []).findIndex(h => String(h.id) === String(eid)); if (i < 0) return; const h = w.history[i];
+        if (!confirm('Delete this entry of ' + money(Math.abs(h.amount)) + '? The value and invested amounts go back.')) return;
+        w.value = r2(Number(w.value || 0) - Number(h.amount || 0)); w.invested = r2(Number(w.invested || 0) - Number(h.inv || 0)); w.history.splice(i, 1);
+        saveState(); redraw(); fundPanel(w);
+    }
+    function fundCard(head, w) {
+        const st = fundStats(w), pc = st.pct != null ? ' (' + (st.profit >= 0 ? '+' : '−') + Math.abs(st.pct).toFixed(1) + '%)' : '', manage = can('wealthManage');
+        const d = document.createElement('div'); d.className = 'hs';
+        d.innerHTML = '📈 Invested <b>' + esc(money(st.inv)) + '</b> · Current <b style="color:#00e5ff">' + esc(money(st.cur)) + '</b> · Profit/Loss <b style="' + (st.profit >= 0 ? IN : OUT) + '">' + (st.profit >= 0 ? '+' : '−') + esc(money(Math.abs(st.profit))) + esc(pc) + '</b><br>' +
+            (manage ? '<button class="fbtn ok" data-hf="fund-dep" data-id="' + w.id + '">+ Deposit</button> <button class="fbtn" data-hf="fund-val" data-id="' + w.id + '">Update value</button> ' : '') +
+            '<button class="fbtn" data-hf="asset" data-id="' + w.id + '">Full history (' + (1 + (w.history || []).length) + ')</button> ' + (manage ? '<button class="fbtn" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' : '');
+        head.parentNode.insertBefore(d, head.nextSibling);
+    }
+    window.mcFundStats = fundStats; window.mcFundRows = fundRows;
+    document.addEventListener('change', e => { if (e.target && e.target.id === 'ea-kind') { const b = $('ea-fund'); if (b) b.style.display = e.target.value === 'fund' ? '' : 'none'; } });
+
+    // add-asset modal: type + invested amount
+    function wealthModal() {
+        const val = $('wealth-value'); if (!val || $('wealth-kind')) return;
+        const box = document.createElement('div');
+        box.innerHTML = '<label class="form-label" style="display:block;margin-top:8px">Type</label><select id="wealth-kind" style="width:100%;padding:10px;font-family:inherit"><option value="regular">Regular asset</option><option value="fund">Investment / mutual fund</option></select>' +
+            '<div id="wealth-fund-box" style="display:none"><label class="form-label" style="display:block;margin-top:8px">Total invested so far</label><input type="number" id="wealth-invested" placeholder="Amount you have put in" style="width:100%;box-sizing:border-box"></div>';
+        val.parentNode.insertBefore(box, val.nextSibling);
+        $('wealth-kind').addEventListener('change', e => { $('wealth-fund-box').style.display = e.target.value === 'fund' ? '' : 'none'; });
+    }
+    document.addEventListener('click', e => { if (e.target.closest('[data-modal="add-wealth-modal"]')) { wealthModal(); const k = $('wealth-kind'); if (k) { k.value = 'regular'; $('wealth-fund-box').style.display = 'none'; const i = $('wealth-invested'); if (i) i.value = ''; } } }, true);
+    wealthModal();
 
     window.mcLoanStats = loanStats; window.mcLoanRows = loanRows; window.mcWealthStats = wealthStats; window.mcWealthRows = wealthRows;
     try { decorate(); } catch (e) { /* next render completes it */ }

@@ -1291,6 +1291,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 name, 
                 value,
                 dateAdded,
+                ...((document.getElementById('wealth-kind') || {}).value === 'fund' ? { kind: 'fund', invested: parseFloat((document.getElementById('wealth-invested') || {}).value) || value } : {}),
                 history: []
             });
             saveState();

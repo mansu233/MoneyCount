@@ -31,7 +31,16 @@
         rows.forEach((r, i) => L.push((i + 1) + ') ' + (r.date || '') + ' - ' + r.label + ' ' + (r.sign || '') + money(r.amt) + (r.note && r.kind !== 'open' ? ' (' + r.note + ')' : '') + (r.by ? ' by ' + r.by : '') + ' | balance ' + money(r.bal)));
         return L;
     }
+    function fundLines(w) {
+        const st = mcFundStats(w), rows = mcFundRows(w), sg = n => (n >= 0 ? '+' : '-') + money(Math.abs(n));
+        const L = ['*Investment statement: ' + w.name + '*', 'Total invested: ' + money(st.inv), 'Current value: ' + money(st.cur), 'Profit / loss: ' + sg(st.profit) + (st.pct != null ? ' (' + (st.profit >= 0 ? '+' : '-') + Math.abs(st.pct).toFixed(1) + '%)' : '')];
+        if (w.reminder) L.push('Monthly deposit: ' + money(w.reminder.amount) + ' on day ' + w.reminder.day);
+        L.push('', 'History:');
+        rows.forEach((r, i) => L.push((i + 1) + ') ' + (r.date || '') + ' - ' + r.label + (r.kind === 'open' ? ' ' + money(r.amt) : ' ' + sg(r.amt)) + (r.note && r.kind !== 'open' ? ' (' + r.note + ')' : '') + (r.by ? ' by ' + r.by : '') + ' | value ' + money(r.val) + ', invested ' + money(r.inv)));
+        return L;
+    }
     function assetLines(w) {
+        if (w.kind === 'fund') return fundLines(w);
         const st = mcWealthStats(w), rows = mcWealthRows(w);
         const L = ['*Asset statement: ' + w.name + '*', 'Opening value: ' + money(st.open), 'Current value: ' + money(st.cur), 'Total change: ' + (st.ch >= 0 ? '+' : '-') + money(Math.abs(st.ch)) + (st.pct != null ? ' (' + (st.ch >= 0 ? '+' : '-') + Math.abs(st.pct).toFixed(1) + '%)' : ''), '', 'History:'];
         rows.forEach((r, i) => L.push((i + 1) + ') ' + (r.date || '') + ' - ' + r.label + (r.kind === 'open' ? ' ' + money(r.amt) : ' ' + (r.amt >= 0 ? '+' : '-') + money(Math.abs(r.amt))) + (r.note ? ' (' + r.note + ')' : '') + (r.by ? ' by ' + r.by : '') + ' | value ' + money(r.val)));
