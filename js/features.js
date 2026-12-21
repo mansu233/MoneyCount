@@ -180,14 +180,36 @@
         const host = document.querySelector('.sec-glance'); if (!host) return;
         let el = $('glance-due'); if (!el) { el = document.createElement('div'); el.id = 'glance-due'; host.insertBefore(el, host.firstChild); }
         const items = dueItems();
-        if (!items.length) { el.innerHTML = ''; return; }
+        if (!items.length) { el.innerHTML = '<button class="bw-btn outline" data-fa="due-list">📅 Upcoming payments</button>'; return; }
         const late = items.some(i => i.d < 0);
         el.innerHTML = '<div class="due-banner ' + (late ? 'late' : '') + '" data-fa="due-list"><b>⏰ ' + items.length + (items.length === 1 ? ' reminder' : ' reminders') + (late ? ' · overdue or due soon' : ' due soon') + '</b>' +
             items.slice(0, 2).map(i => '<small>' + esc(dueLine(i)) + ' · ' + esc(money(i.amount)) + ' · ' + esc(niceDate(i.date)) + ' · ' + esc(dueText(i.d)) + '</small>').join('') + (items.length > 2 ? '<small>+ ' + (items.length - 2) + ' more</small>' : '') + '</div>';
     }
+    // opens a ready-filled Google Calendar event; the person taps Save there
+    function calLink(i) {
+        const d = i.date.replace(/-/g, ''), n = new Date(i.date + 'T00:00:00'); n.setDate(n.getDate() + 1);
+        const day = Number(i.date.slice(8)), freq = i.kind === 'bill' ? '' : i.freq;
+        let rule = { weekly: 'RRULE:FREQ=WEEKLY', monthly: 'RRULE:FREQ=MONTHLY', yearly: 'RRULE:FREQ=YEARLY' }[freq] || '';
+        if (freq === 'monthly' && day > 28) rule += ';BYMONTHDAY=' + Array.from({ length: day - 27 }, (_, k) => 28 + k).join(',') + ';BYSETPOS=-1';
+        return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(dueLine(i) + ' ' + money(i.amount)) + '&dates=' + d + '/' + ymd(n).replace(/-/g, '') + (rule ? '&recur=' + encodeURIComponent(rule) : '');
+    }
+    // every date in the next 30 days, so weekly reminders count each time
+    function upcoming() {
+        const out = [];
+        dueItems(30).forEach(i => {
+            out.push(i);
+            if (i.freq !== 'weekly' || i.kind === 'bill') return;
+            for (let k = 1; k < 5; k++) { const date = occ({ date: i.date, freq: 'weekly' }, k), d = daysTo(date); if (d <= 30) out.push(Object.assign({}, i, { date, d, extra: true })); }
+        });
+        return out.sort((a, b) => a.d - b.d);
+    }
+    const incoming = i => (i.kind === 'loan' && i.type === 'given') || (i.kind === 'bill' && i.type === 'income');
     function dueSheet() {
-        const items = dueItems(30);
-        sheet('Upcoming payments (30 days)', items.length ? items.map(i => '<div class="due-row ' + (i.d < 0 ? 'late' : '') + '"><div>' + esc(dueLine(i)) + '<div class="d">' + esc(dueText(i.d)) + ' · ' + esc(niceDate(i.date)) + '</div></div><div style="text-align:right"><b>' + esc(money(i.amount)) + '</b>' + (i.kind !== 'fund' && i.kind !== 'bill' ? '<br><button class="fbtn" style="margin-top:4px" data-fa="paid" data-kind="' + i.kind + '" data-id="' + i.id + '" data-date="' + i.date + '">Mark as paid</button>' : '') + (i.kind === 'fund' ? '<br><button class="fbtn ok" style="margin-top:4px" data-hf="quick-dep" data-id="' + i.fundId + '">Record deposit</button>' : '') + '</div></div>').join('') : '<p class="sub-text">Nothing due in the next 30 days.</p>');
+        const items = upcoming(), sum = list => list.reduce((t, i) => t + (Number(i.amount) || 0), 0);
+        const pay = sum(items.filter(i => !incoming(i) && !(i.kind === 'asset' && i.freq === 'once'))), get = sum(items.filter(incoming));
+        const head = items.length ? '<div class="due-row"><div>To pay</div><b>' + esc(money(pay)) + '</b></div>' + (get ? '<div class="due-row"><div>To receive</div><b>' + esc(money(get)) + '</b></div>' : '') : '';
+        const row = i => '<div class="due-row ' + (i.d < 0 ? 'late' : '') + '"><div>' + esc(dueLine(i)) + '<div class="d">' + esc(dueText(i.d)) + ' · ' + esc(niceDate(i.date)) + '</div>' + (i.extra ? '' : '<a class="fbtn" style="display:inline-block;margin-top:4px;text-decoration:none" target="_blank" rel="noopener" href="' + esc(calLink(i)) + '">📅 Add to calendar</a>') + '</div><div style="text-align:right"><b>' + esc(money(i.amount)) + '</b>' + (i.extra || i.kind === 'bill' ? '' : i.kind === 'fund' ? '<br><button class="fbtn ok" style="margin-top:4px" data-hf="quick-dep" data-id="' + i.fundId + '">Record deposit</button>' : '<br><button class="fbtn" style="margin-top:4px" data-fa="paid" data-kind="' + i.kind + '" data-id="' + i.id + '" data-date="' + i.date + '">Mark as paid</button>') + '</div></div>';
+        sheet('Upcoming payments (30 days)', items.length ? head + items.map(row).join('') : '<p>Nothing due in the next 30 days.</p>');
     }
     function decorateLoans() {
         document.querySelectorAll('#full-loans-list .list-item, #dashboard-loans-list .list-item').forEach(row => {
