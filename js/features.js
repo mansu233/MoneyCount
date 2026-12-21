@@ -121,10 +121,11 @@
             if (w.kind !== 'fund' || !w.reminder || !(Number(w.reminder.amount) > 0) || !(Number(w.reminder.day) > 0)) return;
             const now = new Date(), y = now.getFullYear(), m = now.getMonth();
             const mk = (yy, mm) => yy + '-' + String(mm + 1).padStart(2, '0');
-            const done = (w.history || []).some(h => { if (h.type !== 'deposit') return false; const d = new Date(h.iso || h.date); return !isNaN(d) && mk(d.getFullYear(), d.getMonth()) === mk(y, m); });
-            const dueIn = (yy, mm) => { const last = new Date(yy, mm + 1, 0).getDate(); return mk(yy, mm) + '-' + String(Math.min(Number(w.reminder.day), last)).padStart(2, '0'); };
-            let due = dueIn(y, m);
-            if (done || (w.dateAdded && w.dateAdded > due)) { const n = new Date(y, m + 1, 1); due = dueIn(n.getFullYear(), n.getMonth()); }
+            const dueIn = (yy, mm) => { const last = new Date(yy, mm + 1, 0); return mk(last.getFullYear(), last.getMonth()) + '-' + String(Math.min(Number(w.reminder.day), last.getDate())).padStart(2, '0'); };
+            // paid: a deposit in the due date's month, or up to 7 days before it
+            const paid = due => (w.history || []).some(h => { if (h.type !== 'deposit') return false; const d = new Date(h.iso || h.date); if (isNaN(d)) return false; const early = (new Date(due + 'T00:00') - d) / 864e5; return mk(d.getFullYear(), d.getMonth()) === due.slice(0, 7) || (early >= 0 && early <= 7); });
+            let k = 0, due = dueIn(y, m);
+            while (k < 3 && (paid(due) || (w.dateAdded && w.dateAdded > due))) due = dueIn(y, m + ++k);
             const d = daysTo(due); if (d != null && d <= window_) out.push({ d, kind: 'fund', name: w.name, amount: w.reminder.amount, type: 'fund', date: due, fundId: w.id });
         });
         return out.sort((a, b) => a.d - b.d);
@@ -138,7 +139,7 @@
         if (!items.length) { el.innerHTML = ''; return; }
         const late = items.some(i => i.d < 0);
         el.innerHTML = '<div class="due-banner ' + (late ? 'late' : '') + '" data-fa="due-list"><b>⏰ ' + items.length + (items.length === 1 ? ' payment' : ' payments') + (late ? ' overdue or due soon' : ' due within 7 days') + '</b>' +
-            items.slice(0, 2).map(i => '<small>' + esc(dueLine(i)) + ' · ' + esc(money(i.amount)) + ' · ' + esc(dueText(i.d)) + '</small>').join('') + (items.length > 2 ? '<small>+ ' + (items.length - 2) + ' more</small>' : '') + '</div>';
+            items.slice(0, 2).map(i => '<small>' + esc(dueLine(i)) + ' · ' + esc(money(i.amount)) + ' · ' + esc(niceDate(i.date)) + ' · ' + esc(dueText(i.d)) + '</small>').join('') + (items.length > 2 ? '<small>+ ' + (items.length - 2) + ' more</small>' : '') + '</div>';
     }
     function dueSheet() {
         const items = dueItems(30);
