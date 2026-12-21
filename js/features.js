@@ -112,48 +112,92 @@
     }
 
     // ---------- 2. due reminders ----------
+    const lead = f => f === 'weekly' ? 2 : 7;
+    const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    function occ(r, k) {
+        const s = new Date(r.date + 'T00:00:00');
+        if (r.freq === 'weekly') return ymd(new Date(s.getFullYear(), s.getMonth(), s.getDate() + 7 * k));
+        if (r.freq === 'once') return r.date;
+        const m = s.getMonth() + k * (r.freq === 'yearly' ? 12 : 1), last = new Date(s.getFullYear(), m + 1, 0);
+        return ymd(new Date(last.getFullYear(), last.getMonth(), Math.min(Number(r.day) || s.getDate(), last.getDate())));
+    }
+    // the date to remind about now, or null when there is nothing to show
+    function current(r, history, since) {
+        if (!r || !r.date) return null;
+        const paid = k => {
+            const D = occ(r, k); if (r.ack && r.ack >= D) return true;
+            const from = Date.parse(D + 'T00:00:00') - lead(r.freq) * 864e5, to = r.freq === 'once' ? Infinity : Date.parse(occ(r, k + 1) + 'T00:00:00') - lead(r.freq) * 864e5;
+            return (history || []).some(h => { if (!(h.type === 'deposit' || (!h.type && Number(h.amount) > 0 && h.note !== 'Starting amount'))) return false; const t = Date.parse(String(h.iso || h.date).slice(0, 10) + 'T00:00:00'); return t >= from && t < to; });
+        };
+        if (r.freq === 'once') return paid(0) ? null : r.date;
+        let k = 0; while (k < 3000 && (occ(r, k) < isoToday() || (since && occ(r, k) < since))) k++;
+        if (k > 0 && !(since && occ(r, k - 1) < since) && daysTo(occ(r, k)) > lead(r.freq) && !paid(k - 1)) return occ(r, k - 1);
+        return paid(k) ? occ(r, k + 1) : occ(r, k);
+    }
+    // older fund reminders only saved a day of the month
+    function fundRem(w) {
+        const r = w.reminder; if (!r) return null; if (r.date) return r;
+        if (!(Number(r.day) > 0)) return null;
+        const b = new Date((w.dateAdded || isoToday()).slice(0, 10) + 'T00:00:00');
+        return { date: occ({ date: ymd(new Date(b.getFullYear(), b.getMonth(), 1)), day: r.day, freq: 'monthly' }, 0), day: r.day, freq: 'monthly', amount: r.amount, ack: r.ack };
+    }
+    function target(kind, id) {
+        const s = S(); return ((kind === 'loan' ? s.loans : kind === 'goal' ? goals() : s.wealth) || []).find(x => String(x.id) === String(id));
+    }
+    const loanRem = l => l.dueDate ? { date: l.dueDate, freq: l.repeat || 'once', ack: l.remindAck, amount: l.remindAmount } : null;
     function dueItems(window_) {
         const s = S(); if (!s) return [];
         const out = [];
-        (s.recurringRules || []).forEach(r => { const d = daysTo(r.nextDueDate); if (d != null && d <= window_) out.push({ d, kind: 'bill', name: r.note || r.category || 'Recurring bill', amount: r.amount, type: r.type, date: r.nextDueDate }); });
-        (s.loans || []).forEach(l => { const d = daysTo(l.dueDate); if (d != null && d <= window_) out.push({ d, kind: 'loan', name: l.name, amount: l.amount !== undefined ? l.amount : l.originalAmount, type: l.type, date: l.dueDate }); });
+        const add = (r, o, history, since) => { const date = current(r, history, since), d = date ? daysTo(date) : null; if (d != null && d <= (window_ || lead(r.freq))) out.push(Object.assign({ d, date, freq: r.freq }, o)); };
+        (s.recurringRules || []).forEach(r => { const d = daysTo(r.nextDueDate); if (d != null && d <= (window_ || 7)) out.push({ d, kind: 'bill', name: r.note || r.category || 'Recurring bill', amount: r.amount, type: r.type, date: r.nextDueDate }); });
+        (s.loans || []).forEach(l => { const r = loanRem(l); if (r) add(r, { kind: 'loan', id: l.id, name: l.name, amount: r.amount || (l.amount !== undefined ? l.amount : l.originalAmount), type: l.type }); });
         (s.wealth || []).forEach(w => {
-            if (w.kind !== 'fund' || !w.reminder || !(Number(w.reminder.amount) > 0) || !(Number(w.reminder.day) > 0)) return;
-            const now = new Date(), y = now.getFullYear(), m = now.getMonth();
-            const mk = (yy, mm) => yy + '-' + String(mm + 1).padStart(2, '0');
-            const dueIn = (yy, mm) => { const last = new Date(yy, mm + 1, 0); return mk(last.getFullYear(), last.getMonth()) + '-' + String(Math.min(Number(w.reminder.day), last.getDate())).padStart(2, '0'); };
-            // paid: a deposit in the due date's month, or up to 7 days before it
-            const paid = due => (w.history || []).some(h => { if (h.type !== 'deposit') return false; const d = new Date(h.iso || h.date); if (isNaN(d)) return false; const early = (new Date(due + 'T00:00') - d) / 864e5; return mk(d.getFullYear(), d.getMonth()) === due.slice(0, 7) || (early >= 0 && early <= 7); });
-            let k = 0, due = dueIn(y, m);
-            while (k < 3 && (paid(due) || (w.dateAdded && w.dateAdded > due))) due = dueIn(y, m + ++k);
-            const d = daysTo(due); if (d != null && d <= window_) out.push({ d, kind: 'fund', name: w.name, amount: w.reminder.amount, type: 'fund', date: due, fundId: w.id });
+            const fund = w.kind === 'fund', r = fund ? fundRem(w) : w.reminder; if (!r) return;
+            add(r, { kind: fund ? 'fund' : 'asset', id: w.id, fundId: w.id, name: w.name, amount: r.amount }, fund ? w.history : [], w.reminder.date ? '' : w.dateAdded);
         });
+        goals().forEach(g => { if (g.reminder) add(g.reminder, { kind: 'goal', id: g.id, name: g.name, amount: g.reminder.amount }, g.history); });
         return out.sort((a, b) => a.d - b.d);
     }
+    const options = (list, sel) => list.map(f => '<option value="' + f + '"' + (f === sel ? ' selected' : '') + '>' + f[0].toUpperCase() + f.slice(1) + '</option>').join('');
+    function remForm(kind, x) {
+        const r = (kind === 'loan' ? loanRem(x) : x.reminder) || {}, at = ' data-kind="' + kind + '" data-id="' + x.id + '"';
+        sheet('Reminder · ' + x.name, '<div class="fform"><label>Amount (optional, only shown)</label><input id="rm-amt" type="number" inputmode="decimal" value="' + esc(r.amount || '') + '"><label>First date</label><input id="rm-date" type="date" value="' + esc(r.date || '') + '"><label>Repeat</label><select id="rm-freq">' + options(kind === 'loan' ? ['once', 'weekly', 'monthly', 'yearly'] : ['weekly', 'monthly', 'yearly', 'once'], r.freq || (kind === 'loan' ? 'once' : 'monthly')) + '</select><button class="bw-btn" data-fa="save-rem"' + at + '>Save</button>' + (r.date ? '<button class="bw-btn outline" data-fa="clear-rem"' + at + '>Remove reminder</button>' : '') + '<button class="bw-btn outline" data-fa="cancel">Cancel</button></div>');
+    }
+    function remButton(after, kind, x) {
+        const r = x.reminder, b = document.createElement('button');
+        b.className = 'fbtn'; b.style.margin = '6px 0 0'; b.dataset.fa = 'rem'; b.dataset.kind = kind; b.dataset.id = x.id;
+        b.textContent = r ? '⏰ ' + niceDate(current(r, x.history) || r.date) : '⏰ Set reminder';
+        after.parentNode.appendChild(b);
+    }
+    function decorateReminders() {
+        document.querySelectorAll('#goals-list [data-fa="detail"]').forEach(el => { const g = target('goal', el.dataset.id); if (g && can('goalsManage') && !el.parentNode.querySelector('[data-fa="rem"]')) remButton(el, 'goal', g); });
+        document.querySelectorAll('#full-wealth-list .update-wealth-btn').forEach(el => { const w = target('asset', el.dataset.id), row = el.closest('.list-item'); if (w && w.kind !== 'fund' && row && !row.querySelector('[data-fa="rem"]')) remButton(row.appendChild(document.createElement('span')), 'asset', w); });
+    }
+    window.MCRem = { next: r => (r && (current(r) || r.date)) || '', fundRem };
     const dueText = d => d < 0 ? 'Overdue by ' + (-d) + (d === -1 ? ' day' : ' days') : d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due in ' + d + ' days';
-    const dueLine = it => it.kind === 'fund' ? '📈 Deposit to ' + it.name : (it.kind === 'loan' ? (it.type === 'given' ? '💸 Collect from ' : '🏦 Pay to ') : '🔁 ') + it.name;
+    const dueLine = it => it.kind === 'fund' ? '📈 Deposit to ' + it.name : (it.kind === 'loan' ? (it.type === 'given' ? '💸 Collect from ' : '🏦 Pay to ') : it.kind === 'goal' ? '🎯 Save for ' : it.kind === 'asset' ? '💰 ' : '🔁 ') + it.name;
     function glanceDue() {
         const host = document.querySelector('.sec-glance'); if (!host) return;
         let el = $('glance-due'); if (!el) { el = document.createElement('div'); el.id = 'glance-due'; host.insertBefore(el, host.firstChild); }
-        const items = dueItems(7);
+        const items = dueItems();
         if (!items.length) { el.innerHTML = ''; return; }
         const late = items.some(i => i.d < 0);
-        el.innerHTML = '<div class="due-banner ' + (late ? 'late' : '') + '" data-fa="due-list"><b>⏰ ' + items.length + (items.length === 1 ? ' payment' : ' payments') + (late ? ' overdue or due soon' : ' due within 7 days') + '</b>' +
+        el.innerHTML = '<div class="due-banner ' + (late ? 'late' : '') + '" data-fa="due-list"><b>⏰ ' + items.length + (items.length === 1 ? ' reminder' : ' reminders') + (late ? ' · overdue or due soon' : ' due soon') + '</b>' +
             items.slice(0, 2).map(i => '<small>' + esc(dueLine(i)) + ' · ' + esc(money(i.amount)) + ' · ' + esc(niceDate(i.date)) + ' · ' + esc(dueText(i.d)) + '</small>').join('') + (items.length > 2 ? '<small>+ ' + (items.length - 2) + ' more</small>' : '') + '</div>';
     }
     function dueSheet() {
         const items = dueItems(30);
-        sheet('Upcoming payments (30 days)', items.length ? items.map(i => '<div class="due-row ' + (i.d < 0 ? 'late' : '') + '"><div>' + esc(dueLine(i)) + '<div class="d">' + esc(dueText(i.d)) + ' · ' + esc(niceDate(i.date)) + '</div></div><div style="text-align:right"><b>' + esc(money(i.amount)) + '</b>' + (i.kind === 'fund' ? '<br><button class="fbtn ok" style="margin-top:4px" data-hf="quick-dep" data-id="' + i.fundId + '">Record deposit</button>' : '') + '</div></div>').join('') : '<p class="sub-text">Nothing due in the next 30 days.</p>');
+        sheet('Upcoming payments (30 days)', items.length ? items.map(i => '<div class="due-row ' + (i.d < 0 ? 'late' : '') + '"><div>' + esc(dueLine(i)) + '<div class="d">' + esc(dueText(i.d)) + ' · ' + esc(niceDate(i.date)) + '</div></div><div style="text-align:right"><b>' + esc(money(i.amount)) + '</b>' + (i.kind !== 'fund' && i.kind !== 'bill' ? '<br><button class="fbtn" style="margin-top:4px" data-fa="paid" data-kind="' + i.kind + '" data-id="' + i.id + '" data-date="' + i.date + '">Mark as paid</button>' : '') + (i.kind === 'fund' ? '<br><button class="fbtn ok" style="margin-top:4px" data-hf="quick-dep" data-id="' + i.fundId + '">Record deposit</button>' : '') + '</div></div>').join('') : '<p class="sub-text">Nothing due in the next 30 days.</p>');
     }
     function decorateLoans() {
         document.querySelectorAll('#full-loans-list .list-item, #dashboard-loans-list .list-item').forEach(row => {
             if (row.dataset.due) return; row.dataset.due = '1';
             const del = row.querySelector('.delete-loan-btn'); const s = S(); if (!del || !s) return;
             const l = (s.loans || []).find(x => String(x.id) === del.dataset.id); if (!l) return;
-            const d = daysTo(l.dueDate); const manage = can('loansManage');
+            const next = l.dueDate ? current(loanRem(l)) || l.dueDate : ''; const d = daysTo(next); const manage = can('loansManage');
             if (!manage && !l.dueDate) return;
             const b = document.createElement('button'); b.className = 'fbtn'; b.style.margin = '6px 0 0'; b.dataset.fa = 'loan-due'; b.dataset.id = l.id;
-            b.textContent = l.dueDate ? '📅 ' + niceDate(l.dueDate) + (d != null && d < 0 ? ' (overdue)' : '') : '📅 Set due date';
+            b.textContent = l.dueDate ? '📅 ' + niceDate(next) + (d != null && d < 0 ? ' (overdue)' : '') : '⏰ Set reminder';
             if (!manage) b.disabled = true;
             const first = row.querySelector('div'); if (first) first.appendChild(b);
         });
@@ -231,8 +275,18 @@
         } else if (act === 'del-goal' && g) {
             if (confirm('Delete this goal? The admin can restore it from Trash.')) { s.goals = goals().filter(x => x !== g); saveState(); closeSheet(); refreshAll(); renderGoals(); }
         } else if (act === 'due-list') dueSheet();
-        else if (act === 'loan-due') { const l = (s.loans || []).find(x => String(x.id) === id); if (l && can('loansManage')) loanDueForm(l); }
-        else if (act === 'save-due' || act === 'clear-due') {
+        else if (act === 'loan-due') { const l = (s.loans || []).find(x => String(x.id) === id); if (l && can('loansManage')) remForm('loan', l); }
+        else if (act === 'rem') { const x = target(el.dataset.kind, id); if (x) remForm(el.dataset.kind, x); }
+        else if (act === 'save-rem' || act === 'clear-rem' || act === 'paid') {
+            const kind = el.dataset.kind, x = target(kind, id); if (!x || (kind === 'loan' && !can('loansManage'))) return;
+            if (act === 'paid') { if (kind === 'loan') x.remindAck = el.dataset.date; else x.reminder.ack = el.dataset.date; }
+            else if (act === 'clear-rem') { if (kind === 'loan') { delete x.dueDate; delete x.repeat; delete x.remindAck; delete x.remindAmount; } else delete x.reminder; }
+            else {
+                const date = $('rm-date').value, freq = $('rm-freq').value, amount = Number($('rm-amt').value) || 0; if (!date) { alert('Pick a date.'); return; }
+                if (kind === 'loan') { x.dueDate = date; x.repeat = freq; x.remindAmount = amount; delete x.remindAck; } else x.reminder = { date, freq, amount };
+            }
+            saveState(); closeSheet(); refreshAll(); renderGoals(); decorateReminders(); if (act === 'paid') dueSheet();
+        } else if (act === 'save-due' || act === 'clear-due') {
             const l = (s.loans || []).find(x => String(x.id) === id); if (!l) return;
             if (act === 'clear-due') delete l.dueDate; else { const v = $('ld-date').value; if (!v) { alert('Pick a date.'); return; } l.dueDate = v; }
             saveState(); closeSheet(); refreshAll();
@@ -244,13 +298,13 @@
         }
     });
 
-    function refresh() { build(); themeBtn(); badge(); glanceGoals(); glanceDue(); decorateLoans(); renderGoals(); }
-    ['renderAll', 'renderLoansList', 'showPage'].forEach(fn => {
+    function refresh() { build(); themeBtn(); badge(); glanceGoals(); glanceDue(); decorateLoans(); renderGoals(); decorateReminders(); }
+    ['renderAll', 'renderLoansList', 'renderWealthList', 'showPage'].forEach(fn => {
         const o = window[fn]; if (typeof o !== 'function') return;
         window[fn] = function () {
             const r = o.apply(this, arguments);
             try {
-                if (fn === 'showPage') { build(); if (arguments[0] === 'goals') renderGoals(); if (arguments[0] === 'trash') loadTrash(); }
+                if (fn === 'showPage') { build(); if (arguments[0] === 'goals') renderGoals(); if (arguments[0] === 'trash') loadTrash(); decorateReminders(); }
                 else refresh();
             } catch (e) { console.error(fn, e); }
             return r;

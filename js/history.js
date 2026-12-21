@@ -186,8 +186,8 @@
                 if (rEl.value !== rEl.defaultValue) { w.rate = rate; w.rateDate = iso(); } else w.rate = Number(rEl.dataset.exact);
                 applyRate(w);
                 const ra = Number($('ea-ramt').value), rEl2 = $('ea-rday'), rd = rEl2.value === rEl2.defaultValue && w.reminder ? w.reminder.day : Number(rEl2.value.slice(8));
-                if (ra > 0 && rd > 0) w.reminder = { amount: ra, day: rd }; else delete w.reminder;
-            } else { delete w.kind; delete w.invested; delete w.reminder; delete w.rate; delete w.rateDate; }
+                if (ra > 0 && rd > 0) w.reminder = { amount: ra, day: rd, date: $('ea-rday').value, freq: $('ea-rfreq').value, ack: w.reminder && w.reminder.ack }; else delete w.reminder;
+            } else { delete w.kind; if (w.invested !== undefined) delete w.reminder; delete w.invested; delete w.rate; delete w.rateDate; }
             saveState(); redraw(); wealthPanel(w);
         } else if (act === 'save-lentry') {
             const l = findLoan(id), h = l && entryOf(l, el.dataset.eid); if (!h || !can('loansManage')) return;
@@ -265,8 +265,8 @@
             '<label>Type</label><select id="ea-kind" style="width:100%;padding:10px;font-family:inherit"><option value="regular"' + (w.kind === 'fund' ? '' : ' selected') + '>Regular asset</option><option value="fund"' + (w.kind === 'fund' ? ' selected' : '') + '>Investment / mutual fund</option></select>' +
             '<div id="ea-fund" style="' + (w.kind === 'fund' ? '' : 'display:none') + '"><label>Total invested so far</label><input id="ea-inv" type="number" inputmode="decimal" value="' + esc(w.kind === 'fund' ? (w.invested || 0) : wealthStats(w).cur) + '">' +
             '<label>Return % (-100 to 100)</label><input id="ea-rate" type="number" inputmode="text" step="0.01" value="' + r2(rateOf(w)) + '" data-exact="' + rateOf(w) + '"><div id="ea-prev" class="sub-text">New current value: ' + esc(money(w.kind === 'fund' ? w.value : st.cur)) + '</div>' + (w.rateDate ? '<div class="sub-text">% last changed ' + esc(nice(w.rateDate)) + '</div>' : '') +
-            '<label>Monthly deposit amount (optional, for reminders)</label><input id="ea-ramt" type="number" inputmode="decimal" value="' + esc((w.reminder && w.reminder.amount) || '') + '">' +
-            '<label>Reminder date (repeats every month; shows 7 days before)</label><input id="ea-rday" type="date" value="' + nextDate(w.reminder && w.reminder.day) + '"></div>' +
+            '<label>Deposit amount (optional, for reminders)</label><input id="ea-ramt" type="number" inputmode="decimal" value="' + esc((w.reminder && w.reminder.amount) || '') + '">' +
+            '<label>Reminder date (weekly shows 2 days before; others 7)</label><input id="ea-rday" type="date" value="' + remDate(w) + '"><label>Repeat</label><select id="ea-rfreq">' + ['weekly', 'monthly', 'yearly'].map(f => '<option value="' + f + '"' + (((w.reminder && w.reminder.freq) || 'monthly') === f ? ' selected' : '') + '>' + f[0].toUpperCase() + f.slice(1) + '</option>').join('') + '</select></div>' +
             '<button class="bw-btn" data-hf="save-asset" data-id="' + w.id + '">Save changes</button>' + cancelBtn('back-asset', w.id) + '</div>');
     }
     function editLoanEntryForm(l, h) {
@@ -295,12 +295,7 @@
     const worth = (inv, rate) => r2(Number(inv || 0) * (1 + rate / 100));
     const applyRate = w => { w.value = worth(w.invested, w.rate); };
     const rateText = w => 'Return ' + r2(rateOf(w)) + '%' + (w.rateDate ? ', updated ' + nice(w.rateDate) : '');
-    function nextDate(day) {
-        if (!day) return '';
-        const t = iso(), y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7)) - 1;
-        const at = k => { const last = new Date(y, m + k + 1, 0); return last.getFullYear() + '-' + String(last.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(day, last.getDate())).padStart(2, '0'); };
-        return at(0) >= t ? at(0) : at(1);
-    }
+    const remDate = w => window.MCRem.next(window.MCRem.fundRem(w));
     function preview() {
         const r = $('ea-rate'), p = $('ea-prev'); if (!r || !p) return;
         const n = Number(r.value);
@@ -337,7 +332,7 @@
         }).join('');
         sheet(w.name + ' · Investment',
             '<div class="hf-sum"><div><small>Invested</small><b>' + esc(money(st.inv)) + '</b></div><div><small>Current value</small><b style="color:#00e5ff">' + esc(money(st.cur)) + '</b></div><div><small>Profit / loss</small><b style="' + (st.profit >= 0 ? IN : OUT) + '">' + (st.profit >= 0 ? '+' : '−') + esc(money(Math.abs(st.profit))) + esc(pc) + '</b></div></div>' +
-            (w.rate == null ? yearGainLine(w) : '') + '<div class="sub-text" style="margin-bottom:6px">' + esc(rateText(w)) + '</div>' + (w.reminder ? '<div class="sub-text" style="margin-bottom:6px">⏰ Monthly deposit ' + esc(money(w.reminder.amount)) + ' on day ' + esc(w.reminder.day) + '</div>' : '') +
+            (w.rate == null ? yearGainLine(w) : '') + '<div class="sub-text" style="margin-bottom:6px">' + esc(rateText(w)) + '</div>' + (w.reminder ? '<div class="sub-text" style="margin-bottom:6px">⏰ Deposit ' + esc(money(w.reminder.amount)) + ' · ' + esc(w.reminder.freq || 'monthly') + ', next ' + esc(nice(window.MCRem ? window.MCRem.next(window.MCRem.fundRem(w)) : '')) + '</div>' : '') +
             spark2(rs.map(r => r.val), rs.map(r => r.inv)) +
             (window.mcCanShare && mcCanShare() ? '<button class="fbtn" style="margin:0 0 8px" data-sh="asset" data-id="' + w.id + '">📤 Share as text</button> ' : '') +
             (manage ? '<button class="fbtn" style="margin:0 0 8px" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' +
