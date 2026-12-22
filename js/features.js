@@ -173,7 +173,7 @@
         document.querySelectorAll('#goals-list [data-fa="detail"]').forEach(el => { const g = target('goal', el.dataset.id); if (g && can('goalsManage') && !el.parentNode.querySelector('[data-fa="rem"]')) remButton(el, 'goal', g); });
         document.querySelectorAll('#full-wealth-list .update-wealth-btn').forEach(el => { const w = target('asset', el.dataset.id), row = el.closest('.list-item'); if (w && w.kind !== 'fund' && row && !row.querySelector('[data-fa="rem"]')) remButton(row.appendChild(document.createElement('span')), 'asset', w); });
     }
-    window.MCRem = { next: r => (r && (current(r) || r.date)) || '', fundRem };
+    window.MCRem = { fundRem, fundNext: w => { const r = fundRem(w); return (r && (current(r, w.history, w.reminder.date ? '' : w.dateAdded) || r.date)) || ''; } };
     const dueText = d => d < 0 ? 'Overdue by ' + (-d) + (d === -1 ? ' day' : ' days') : d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due in ' + d + ' days';
     const dueLine = it => it.kind === 'fund' ? '📈 Deposit to ' + it.name : (it.kind === 'loan' ? (it.type === 'given' ? '💸 Collect from ' : '🏦 Pay to ') : it.kind === 'goal' ? '🎯 Save for ' : it.kind === 'asset' ? '💰 ' : '🔁 ') + it.name;
     function glanceDue() {

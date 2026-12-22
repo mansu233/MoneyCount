@@ -295,7 +295,7 @@
     const worth = (inv, rate) => r2(Number(inv || 0) * (1 + rate / 100));
     const applyRate = w => { w.value = worth(w.invested, w.rate); };
     const rateText = w => 'Return ' + r2(rateOf(w)) + '%' + (w.rateDate ? ', updated ' + nice(w.rateDate) : '');
-    const remDate = w => window.MCRem.next(window.MCRem.fundRem(w));
+    const remDate = w => window.MCRem.fundNext(w);
     function preview() {
         const r = $('ea-rate'), p = $('ea-prev'); if (!r || !p) return;
         const n = Number(r.value);
@@ -332,7 +332,7 @@
         }).join('');
         sheet(w.name + ' · Investment',
             '<div class="hf-sum"><div><small>Invested</small><b>' + esc(money(st.inv)) + '</b></div><div><small>Current value</small><b style="color:#00e5ff">' + esc(money(st.cur)) + '</b></div><div><small>Profit / loss</small><b style="' + (st.profit >= 0 ? IN : OUT) + '">' + (st.profit >= 0 ? '+' : '−') + esc(money(Math.abs(st.profit))) + esc(pc) + '</b></div></div>' +
-            (w.rate == null ? yearGainLine(w) : '') + '<div class="sub-text" style="margin-bottom:6px">' + esc(rateText(w)) + '</div>' + (w.reminder ? '<div class="sub-text" style="margin-bottom:6px">⏰ Deposit ' + esc(money(w.reminder.amount)) + ' · ' + esc(w.reminder.freq || 'monthly') + ', next ' + esc(nice(window.MCRem ? window.MCRem.next(window.MCRem.fundRem(w)) : '')) + '</div>' : '') +
+            (w.rate == null ? yearGainLine(w) : '') + '<div class="sub-text" style="margin-bottom:6px">' + esc(rateText(w)) + '</div>' + (w.reminder ? '<div class="sub-text" style="margin-bottom:6px">⏰ Deposit ' + esc(money(w.reminder.amount)) + ' · ' + esc(w.reminder.freq || 'monthly') + ', next ' + esc(nice(window.MCRem ? window.MCRem.fundNext(w) : '')) + '</div>' : '') +
             spark2(rs.map(r => r.val), rs.map(r => r.inv)) +
             (window.mcCanShare && mcCanShare() ? '<button class="fbtn" style="margin:0 0 8px" data-sh="asset" data-id="' + w.id + '">📤 Share as text</button> ' : '') +
             (manage ? '<button class="fbtn" style="margin:0 0 8px" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' +

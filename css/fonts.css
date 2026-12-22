@@ -1,0 +1,13 @@
+@font-face { font-family: 'MC Clean'; font-weight: 400; src: url('../fonts/inter-400.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'MC Clean'; font-weight: 700; src: url('../fonts/inter-700.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'MC Serif'; font-weight: 400 700; src: url('../fonts/gelasio.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'MC Rounded'; font-weight: 400; src: url('../fonts/poppins-400.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'MC Rounded'; font-weight: 700; src: url('../fonts/poppins-700.woff') format('woff'); font-display: swap; }
+html[data-font="clean"] * { font-family: 'MC Clean', sans-serif !important; }
+html[data-font="serif"] * { font-family: 'MC Serif', serif !important; }
+html[data-font="rounded"] * { font-family: 'MC Rounded', sans-serif !important; }
+/* Accounts cards match the cards on the other screens */
+#page-accounts #accounts-list { display: flex; flex-direction: column; gap: 10px; overflow: visible; }
+#page-accounts #accounts-list .list-item { flex: initial !important; flex-direction: row !important; align-items: center !important; justify-content: space-between !important; padding: 10px 12px !important; gap: 8px; border-radius: 10px !important; background: var(--panel) !important; border: 1px solid var(--line) !important; border-left: 3px solid #00e5ff !important; box-shadow: none; }
+#page-accounts #accounts-list .list-item > div:last-child { width: auto; }
+#page-accounts #accounts-list .list-item > div:last-child > span { font-size: 1rem; }
