@@ -101,6 +101,13 @@ function addInterval(isoStr, frequency) {
 }
 
 // Formats an ISO "YYYY-MM-DD" string as a friendly display date, e.g. "10 Sep 2026"
+// day + month-day, e.g. "Tue 12-22" (year added only for other years)
+function formatDayMD(isoStr) {
+    const [y, m, d] = String(isoStr).slice(0, 10).split('-').map(Number);
+    const date = new Date(y, m - 1, d); if (isNaN(date)) return isoStr;
+    const p = n => String(n).padStart(2, '0');
+    return date.toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' + p(m) + '-' + p(d) + (y !== new Date().getFullYear() ? ' ' + y : '');
+}
 function formatDateNice(isoStr) {
     const [y, m, d] = isoStr.split('-').map(Number);
     const date = new Date(y, m - 1, d);
@@ -491,7 +498,7 @@ function renderTransactionsList(containerId, limit, countElId) {
             return `
                 <div class="list-item" data-sk="${item.sortKey}" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee;">
                     <div>
-                        <strong>${t.date}</strong> <span style="font-size:0.8em; color:#666;">${accountDetailText}</span><br>
+                        <strong>${formatDayMD(t.date)}</strong> <span style="font-size:0.8em; color:#666;">${accountDetailText}</span><br>
                         <span style="font-size:0.85em; background:#eee; padding:1px 4px; border-radius:3px;">${t.category || 'General'}</span> 
                         <span>${t.note || ''}</span>
                     </div>

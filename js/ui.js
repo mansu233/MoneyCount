@@ -91,7 +91,7 @@ export function renderTransactions() {
         return `
             <div class="list-item" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee;">
                 <div>
-                    <strong>${t.date}</strong> <span style="font-size:0.8em; color:#666;">${accountDetailText}</span><br>
+                    <strong>${formatDayMD(t.date)}</strong> <span style="font-size:0.8em; color:#666;">${accountDetailText}</span><br>
                     <span style="font-size:0.85em; background:#eee; padding:1px 4px; border-radius:3px;">${t.category || 'General'}</span> 
                     <span>${t.note || ''}</span>
                 </div>

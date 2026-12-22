@@ -137,7 +137,7 @@
             openSheet(acc.name + '  ·  ' + money(acc.balance), (window.mcCanShare && mcCanShare() ? '<button class="fbtn" style="margin-bottom:8px" data-sh="acct" data-id="' + acc.id + '">📤 Share as text</button>' : '') + (txs.length ? txs.map(t => {
                 const out = t.type === 'expense' || (t.type === 'transfer' && String(t.fromAccountId) === String(acc.id));
                 const col = t.type === 'transfer' ? '#00e5ff' : out ? '#ff5b6e' : '#39ff78';
-                return '<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px"><div><b>' + esc(t.category || (t.type === 'transfer' ? 'Transfer' : 'General')) + '</b><div class="sub-text">' + esc(t.date) + ' · ' + esc(t.note || '') + '</div></div><b style="color:' + col + '">' + (out ? '-' : '+') + esc(money(t.amount)) + '</b></div>';
+                return '<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px"><div><b>' + esc(t.category || (t.type === 'transfer' ? 'Transfer' : 'General')) + '</b><div class="sub-text">' + esc(window.formatDayMD ? formatDayMD(t.date) : t.date) + ' · ' + esc(t.note || '') + '</div></div><b style="color:' + col + '">' + (out ? '-' : '+') + esc(money(t.amount)) + '</b></div>';
             }).join('') : '<p class="sub-text">No transactions for this account yet.</p>'));
         }
     });
