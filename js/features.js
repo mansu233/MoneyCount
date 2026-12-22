@@ -160,18 +160,18 @@
     }
     const options = (list, sel) => list.map(f => '<option value="' + f + '"' + (f === sel ? ' selected' : '') + '>' + f[0].toUpperCase() + f.slice(1) + '</option>').join('');
     function remForm(kind, x) {
-        const r = (kind === 'loan' ? loanRem(x) : x.reminder) || {}, at = ' data-kind="' + kind + '" data-id="' + x.id + '"';
+        const r = (kind === 'loan' ? loanRem(x) : x.kind === 'fund' ? fundRem(x) : x.reminder) || {}, at = ' data-kind="' + kind + '" data-id="' + x.id + '"';
         sheet('Reminder · ' + x.name, '<div class="fform"><label>Amount (optional, only shown)</label><input id="rm-amt" type="number" inputmode="decimal" value="' + esc(r.amount || '') + '"><label>First date</label><input id="rm-date" type="date" value="' + esc(r.date || '') + '"><label>Repeat</label><select id="rm-freq">' + options(kind === 'loan' ? ['once', 'weekly', 'monthly', 'yearly'] : ['weekly', 'monthly', 'yearly', 'once'], r.freq || (kind === 'loan' ? 'once' : 'monthly')) + '</select><button class="bw-btn" data-fa="save-rem"' + at + '>Save</button>' + (r.date ? '<button class="bw-btn outline" data-fa="clear-rem"' + at + '>Remove reminder</button>' : '') + '<button class="bw-btn outline" data-fa="cancel">Cancel</button></div>');
     }
     function remButton(after, kind, x) {
         const r = x.reminder, b = document.createElement('button');
         b.className = 'fbtn'; b.style.margin = '6px 0 0'; b.dataset.fa = 'rem'; b.dataset.kind = kind; b.dataset.id = x.id;
-        b.textContent = r ? '⏰ ' + niceDate(current(r, x.history) || r.date) : '⏰ Set reminder';
+        const nx = x.kind === 'fund' ? window.MCRem.fundNext(x) : current(r, x.history); b.textContent = r ? '⏰ ' + niceDate(nx || r.date) : '⏰';
         after.parentNode.appendChild(b);
     }
     function decorateReminders() {
         document.querySelectorAll('#goals-list [data-fa="detail"]').forEach(el => { const g = target('goal', el.dataset.id); if (g && can('goalsManage') && !el.parentNode.querySelector('[data-fa="rem"]')) remButton(el, 'goal', g); });
-        document.querySelectorAll('#full-wealth-list .update-wealth-btn').forEach(el => { const w = target('asset', el.dataset.id), row = el.closest('.list-item'); if (w && w.kind !== 'fund' && row && !row.querySelector('[data-fa="rem"]')) remButton(row.appendChild(document.createElement('span')), 'asset', w); });
+        document.querySelectorAll('#full-wealth-list .update-wealth-btn').forEach(el => { const w = target('asset', el.dataset.id), row = el.closest('.list-item'); if (!w || !row || row.querySelector('[data-fa="rem"]')) return; if (w.kind !== 'fund') { remButton(row.appendChild(document.createElement('span')), 'asset', w); return; } const hs = row.querySelector('.hs'); const bar = hs && hs.lastElementChild; if (bar && bar.lastElementChild) remButton(bar.lastElementChild, 'asset', w); });
     }
     window.MCRem = { fundRem, fundNext: w => { const r = fundRem(w); return (r && (current(r, w.history, w.reminder.date ? '' : w.dateAdded) || r.date)) || ''; } };
     const dueText = d => d < 0 ? 'Overdue by ' + (-d) + (d === -1 ? ' day' : ' days') : d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due in ' + d + ' days';
@@ -211,7 +211,7 @@
         const row = i => '<div class="due-row ' + (i.d < 0 ? 'late' : '') + '"><div>' + esc(dueLine(i)) + '<div class="d">' + esc(dueText(i.d)) + ' · ' + esc(niceDate(i.date)) + '</div>' + (i.extra ? '' : '<a class="fbtn" style="display:inline-block;margin-top:4px;text-decoration:none" target="_blank" rel="noopener" href="' + esc(calLink(i)) + '">📅 Add to calendar</a>') + '</div><div style="text-align:right"><b>' + esc(money(i.amount)) + '</b>' + (i.extra || i.kind === 'bill' ? '' : i.kind === 'fund' ? '<br><button class="fbtn ok" style="margin-top:4px" data-hf="quick-dep" data-id="' + i.fundId + '">Record deposit</button>' : '<br><button class="fbtn" style="margin-top:4px" data-fa="paid" data-kind="' + i.kind + '" data-id="' + i.id + '" data-date="' + i.date + '">Mark as paid</button>') + '</div></div>';
         sheet('Upcoming payments (30 days)', items.length ? head + items.map(row).join('') : '<p>Nothing due in the next 30 days.</p>');
     }
-    let dt = 0; new MutationObserver(() => { clearTimeout(dt); dt = setTimeout(() => { try { decorateLoans(); } catch (e) { /* not ready */ } }, 60); }).observe(document.body, { childList: true, subtree: true });
+    let dt = 0; new MutationObserver(() => { clearTimeout(dt); dt = setTimeout(() => { try { decorateLoans(); decorateReminders(); } catch (e) { /* not ready */ } }, 60); }).observe(document.body, { childList: true, subtree: true });
     function decorateLoans() {
         document.querySelectorAll('#full-loans-list .list-item, #dashboard-loans-list .list-item').forEach(row => {
             const hs = row.querySelector('.hs'); if (row.dataset.due || !hs) return; row.dataset.due = '1';

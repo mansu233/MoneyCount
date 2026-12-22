@@ -568,12 +568,12 @@ function renderWealthList(containerId, limit) {
             <div class="list-item" style="padding: 8px 0; border-bottom: 1px solid #eee;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <strong>${w.name}</strong>${w.dateAdded ? ` <span style="font-size:0.75em; color:#888;">(Added: ${formatDateNice(w.dateAdded)})</span>` : ''}<br>
+                        <strong>${w.name}</strong>${w.dateAdded ? ` <span style="font-size:0.75em; color:#888;">(Added: ${formatDayMD(w.dateAdded)})</span>` : ''}<br>
                         <span style="font-size:0.85em;">Current Value: <strong>${formatMoney(w.value)}</strong></span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <button class="update-wealth-btn" data-id="${w.id}" style="background:#f4f4f4; border:1px solid #000; padding: 3px 6px; cursor:pointer; font-size:0.8em;">+ Update</button>
-                        <button class="delete-wealth-btn" data-id="${w.id}" style="background:none; border:1px solid #000; padding: 2px 6px; cursor:pointer;" title="Delete asset">×</button>
+                        <button class="update-wealth-btn fbtn" data-id="${w.id}">+ Update</button>
+                        <button class="delete-wealth-btn" data-id="${w.id}" style="background:none; border:1px solid #ff5c7a; color:#ff5c7a; padding: 2px 8px; margin-left:10px; cursor:pointer;" title="Delete asset">×</button>
                     </div>
                 </div>
                 ${historyHtml}

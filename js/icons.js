@@ -66,6 +66,7 @@
         // section headers
         document.querySelectorAll('.section-header h2, .page-header h2').forEach(h => {
             if (h.dataset.ico) return;
+            if (/^[\u2190-\uFFFF\u{1F000}-\u{1FFFF}]/u.test(h.textContent.trim())) { h.dataset.ico = '1'; return; }
             const t = h.textContent.toUpperCase();
             const k = /ACCOUNT/.test(t) ? ['wallet', '#00e5ff'] : /TRANSACTION/.test(t) ? ['swap', COL.swap] : /WEALTH|ASSET/.test(t) ? ['gem', COL.gem] : /LOAN/.test(t) ? ['loan', COL.loan] : null;
             if (k) { h.dataset.ico = '1'; h.insertAdjacentHTML('afterbegin', ico(k[0], k[1], 17) + ' '); }

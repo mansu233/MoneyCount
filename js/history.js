@@ -232,7 +232,7 @@
         document.querySelectorAll('#full-wealth-list .list-item, #dashboard-wealth-list .list-item').forEach(row => {
             if (row.dataset.hs) return;
             const b = row.querySelector('.update-wealth-btn'); const w = b && findAsset(b.dataset.id); const head = row.querySelector('div'); if (!w || !head) return;
-            row.dataset.hs = '1'; if (w.kind === 'fund') { fundCard(head, w); return; } const st = wealthStats(w);
+            row.dataset.hs = '1'; if (w.kind === 'fund') { b.style.display = 'none'; const sp = head.querySelector('span[style*="0.85em"]'); if (sp) sp.style.display = 'none'; fundCard(head, w); return; } const st = wealthStats(w);
             const d = document.createElement('div'); d.className = 'hs';
             d.innerHTML = 'Opening <b>' + esc(money(st.open)) + '</b> · Current <b style="color:#00e5ff">' + esc(money(st.cur)) + '</b> · Change <b style="' + (st.ch >= 0 ? IN : OUT) + '">' + (st.ch >= 0 ? '+' : '−') + esc(money(Math.abs(st.ch))) + (st.pct != null ? ' (' + Math.abs(st.pct).toFixed(1) + '%)' : '') + '</b>' +
                 '<br><button class="fbtn" data-hf="asset" data-id="' + w.id + '">Full history (' + (1 + (w.history || []).length) + ')</button> ' + (can('wealthManage') ? '<button class="fbtn" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' : '');
@@ -264,7 +264,7 @@
             '<label>Start date</label><input id="ea-date" type="date" value="' + esc(w.dateAdded || iso()) + '">' +
             '<label>Type</label><select id="ea-kind" style="width:100%;padding:10px;font-family:inherit"><option value="regular"' + (w.kind === 'fund' ? '' : ' selected') + '>Regular asset</option><option value="fund"' + (w.kind === 'fund' ? ' selected' : '') + '>Investment / mutual fund</option></select>' +
             '<div id="ea-fund" style="' + (w.kind === 'fund' ? '' : 'display:none') + '"><label>Total invested so far</label><input id="ea-inv" type="number" inputmode="decimal" value="' + esc(w.kind === 'fund' ? (w.invested || 0) : wealthStats(w).cur) + '">' +
-            '<label>Return % (-100 to 100)</label><input id="ea-rate" type="number" inputmode="text" step="0.01" value="' + r2(rateOf(w)) + '" data-exact="' + rateOf(w) + '"><div id="ea-prev" class="sub-text">New current value: ' + esc(money(w.kind === 'fund' ? w.value : st.cur)) + '</div>' + (w.rateDate ? '<div class="sub-text">% last changed ' + esc(nice(w.rateDate)) + '</div>' : '') +
+            '<label>Return % (-100 to 100)</label><input id="ea-rate" type="number" inputmode="text" step="0.01" value="' + r2(rateOf(w)) + '" data-exact="' + rateOf(w) + '"><div id="ea-prev" class="sub-text">New current value: ' + esc(money(w.kind === 'fund' ? w.value : st.cur)) + '</div>' + (w.rateDate ? '<div class="sub-text">% last changed ' + esc(window.formatDayMD ? formatDayMD(w.rateDate) : nice(w.rateDate)) + '</div>' : '') +
             '<label>Deposit amount (optional, for reminders)</label><input id="ea-ramt" type="number" inputmode="decimal" value="' + esc((w.reminder && w.reminder.amount) || '') + '">' +
             '<label>Reminder date (weekly shows 2 days before; others 7)</label><input id="ea-rday" type="date" value="' + remDate(w) + '"><label>Repeat</label><select id="ea-rfreq">' + ['weekly', 'monthly', 'yearly'].map(f => '<option value="' + f + '"' + (((w.reminder && w.reminder.freq) || 'monthly') === f ? ' selected' : '') + '>' + f[0].toUpperCase() + f.slice(1) + '</option>').join('') + '</select></div>' +
             '<button class="bw-btn" data-hf="save-asset" data-id="' + w.id + '">Save changes</button>' + cancelBtn('back-asset', w.id) + '</div>');
@@ -294,7 +294,7 @@
     const lockRate = w => { if (w.rate == null) w.rate = rateOf(w); };
     const worth = (inv, rate) => r2(Number(inv || 0) * (1 + rate / 100));
     const applyRate = w => { w.value = worth(w.invested, w.rate); };
-    const rateText = w => 'Return ' + r2(rateOf(w)) + '%' + (w.rateDate ? ', updated ' + nice(w.rateDate) : '');
+    const rateText = w => 'Return ' + r2(rateOf(w)) + '%' + (w.rateDate ? ', updated ' + (window.formatDayMD ? formatDayMD(w.rateDate) : nice(w.rateDate)) : '');
     const remDate = w => window.MCRem.fundNext(w);
     function preview() {
         const r = $('ea-rate'), p = $('ea-prev'); if (!r || !p) return;
@@ -391,9 +391,9 @@
     function fundCard(head, w) {
         const st = fundStats(w), pc = st.pct != null ? ' (' + (st.profit >= 0 ? '+' : '−') + Math.abs(st.pct).toFixed(1) + '%)' : '', manage = can('wealthManage');
         const d = document.createElement('div'); d.className = 'hs';
-        d.innerHTML = '<div class="sub-text">' + esc(rateText(w)) + '</div>📈 Invested <b>' + esc(money(st.inv)) + '</b> · Current <b style="color:#00e5ff">' + esc(money(st.cur)) + '</b> · Profit/Loss <b style="' + (st.profit >= 0 ? IN : OUT) + '">' + (st.profit >= 0 ? '+' : '−') + esc(money(Math.abs(st.profit))) + esc(pc) + '</b><br>' +
+        d.innerHTML = '<div style="color:#cfe9ff;font-weight:bold;margin-top:4px">' + esc(rateText(w)) + '</div><div>📈 Invested <b>' + esc(money(st.inv)) + '</b></div><div>Current <b style="color:#00e5ff">' + esc(money(st.cur)) + '</b></div><div>Profit/Loss <b style="' + (st.profit >= 0 ? IN : OUT) + '">' + (st.profit >= 0 ? '+' : '−') + esc(money(Math.abs(st.profit))) + esc(pc) + '</b></div><div style="margin-top:6px">' +
             (manage ? '<button class="fbtn ok" data-hf="fund-dep" data-id="' + w.id + '">+ Deposit</button> ' : '') +
-            '<button class="fbtn" data-hf="asset" data-id="' + w.id + '">Full history (' + (1 + (w.history || []).length) + ')</button> ' + (manage ? '<button class="fbtn" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' : '');
+            '<button class="fbtn" data-hf="asset" data-id="' + w.id + '">Full history (' + (1 + (w.history || []).length) + ')</button> ' + (manage ? '<button class="fbtn" data-hf="edit-asset" data-id="' + w.id + '">✏️ Edit</button>' : '') + '</div>';
         head.parentNode.insertBefore(d, head.nextSibling);
     }
     window.mcFundStats = fundStats; window.mcFundRows = fundRows;
