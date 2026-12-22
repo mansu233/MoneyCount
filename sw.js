@@ -29,7 +29,7 @@ const PRECACHE_URLS = [
   './js/screens.js',
   './js/features.js',
   './js/summary.js',
-  './js/lock.js',
+  './js/autolock.js',
   './js/notices.js',
   './js/history.js',
   './js/share.js',

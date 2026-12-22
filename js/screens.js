@@ -173,13 +173,11 @@
         host.insertBefore(b, host.firstChild);
     }
     function quickSettings() {
-        const more = $('page-more'); if (!more) return;
-        let q = $('mc-qs');
-        if (!q) {
-            q = document.createElement('div'); q.id = 'mc-qs'; q.className = 'mc-qs';
+        const q = $('set-appearance'); if (!q) return;
+        if (!$('qs-theme')) {
             q.innerHTML = '<div><span>Theme (light / dark)</span><span id="qs-theme"></span></div><div><span>View: Auto / Desktop / Mobile</span><span id="qs-view"></span></div><div><span>Font</span><span><select id="qs-font"><option value="">Default</option><option value="clean">Clean</option><option value="serif">Serif</option><option value="rounded">Rounded</option></select></span></div>';
-            setTimeout(() => { const f = $('qs-font'); if (!f) return; f.value = document.documentElement.dataset.font || ''; f.onchange = () => { try { localStorage.setItem('mc_font', f.value); } catch (e) { /* ignore */ } if (f.value) document.documentElement.dataset.font = f.value; else delete document.documentElement.dataset.font; }; }, 0);
-            const hdr = more.querySelector('.page-header'); hdr.parentNode.insertBefore(q, hdr.nextSibling);
+            const f = $('qs-font'); f.value = document.documentElement.dataset.font || '';
+            f.onchange = () => { try { localStorage.setItem('mc_font', f.value); } catch (e) { /* ignore */ } if (f.value) document.documentElement.dataset.font = f.value; else delete document.documentElement.dataset.font; };
         }
         const vt = $('view-toggle'), th = $('theme-toggle');
         if (vt && vt.parentNode.id !== 'qs-view') $('qs-view').appendChild(vt);

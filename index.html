@@ -101,7 +101,7 @@
         // Runs before <body> renders so a locked app never flashes its contents.
         (function() {
             try {
-                if (localStorage.getItem('manskit_lock_password')) {
+                localStorage.removeItem('manskit_lock_password'); if (false) {
                     document.documentElement.classList.add('app-locked');
                 }
             } catch (e) {}
@@ -485,19 +485,14 @@
     <div id="settings-modal" class="modal" style="display:none;">
         <div class="modal-content">
             <h3>Settings</h3>
-            <label style="margin-bottom: 10px; display: block;">
-                <input type="checkbox" id="setting-lock-toggle" style="display:inline-block !important; width:auto !important; margin-right:5px;"> Enable Password Lock
-            </label>
-            <div id="password-setup-box" style="display:none; margin-top: 10px; margin-bottom: 15px;">
-                <input type="password" id="set-new-password" placeholder="Set Password">
-                <input type="email" id="recovery-email-input" placeholder="Recovery Email (optional, for Forgot Password)">
-                <button class="bw-btn" id="save-pass-btn">Save Password</button>
-                <p id="lock-status-text" style="font-size: 0.8rem; color: #666; margin-top: 6px;"></p>
-            </div>
+            <p style="font-weight:bold; margin-bottom:6px;">🎨 Appearance</p>
+            <div id="set-appearance" class="mc-qs"></div>
             <hr style="margin: 15px 0; border:0; border-top:1px solid #ddd;">
             <div style="font-size: 0.9rem; color: #333; margin-bottom: 15px;">
                 <p style="font-weight: bold; margin-bottom: 4px;">MoneyCount Offline Wealth & Finance Tracker</p>
                 <p style="color: #666;">Version: <span data-app-version style="font-weight: bold; color: #000;"></span></p>
+                <p style="color: #666;">Sync: <span id="set-sync" style="font-weight: bold;"></span></p>
+                <p style="color: #666;">🔒 Auto sign-out after 1 minute of no activity</p>
             </div>
             <hr style="margin: 15px 0; border:0; border-top:1px solid #ddd;">
             <p style="font-weight:bold; color:#ff3b30; margin-bottom:6px;">⚠️ Danger Zone</p>
@@ -527,7 +522,6 @@
     </div>
 
     <script src="js/version.js"></script>
-    <script src="js/lock.js"></script>
     <script src="js/main.js"></script>
 
     <!-- Firebase Cloud Backup: fill in js/firebase-config.js with your own project's config
@@ -544,6 +538,7 @@
     <script src="js/layout.js"></script>
     <script src="js/screens.js"></script>
     <script src="js/summary.js"></script>
+    <script src="js/autolock.js"></script>
     <script src="js/features.js"></script>
     <script src="js/notices.js"></script>
     <script src="js/history.js"></script>
