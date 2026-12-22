@@ -211,17 +211,18 @@
         const row = i => '<div class="due-row ' + (i.d < 0 ? 'late' : '') + '"><div>' + esc(dueLine(i)) + '<div class="d">' + esc(dueText(i.d)) + ' · ' + esc(niceDate(i.date)) + '</div>' + (i.extra ? '' : '<a class="fbtn" style="display:inline-block;margin-top:4px;text-decoration:none" target="_blank" rel="noopener" href="' + esc(calLink(i)) + '">📅 Add to calendar</a>') + '</div><div style="text-align:right"><b>' + esc(money(i.amount)) + '</b>' + (i.extra || i.kind === 'bill' ? '' : i.kind === 'fund' ? '<br><button class="fbtn ok" style="margin-top:4px" data-hf="quick-dep" data-id="' + i.fundId + '">Record deposit</button>' : '<br><button class="fbtn" style="margin-top:4px" data-fa="paid" data-kind="' + i.kind + '" data-id="' + i.id + '" data-date="' + i.date + '">Mark as paid</button>') + '</div></div>';
         sheet('Upcoming payments (30 days)', items.length ? head + items.map(row).join('') : '<p>Nothing due in the next 30 days.</p>');
     }
+    let dt = 0; new MutationObserver(() => { clearTimeout(dt); dt = setTimeout(() => { try { decorateLoans(); } catch (e) { /* not ready */ } }, 60); }).observe(document.body, { childList: true, subtree: true });
     function decorateLoans() {
         document.querySelectorAll('#full-loans-list .list-item, #dashboard-loans-list .list-item').forEach(row => {
-            if (row.dataset.due) return; row.dataset.due = '1';
+            const hs = row.querySelector('.hs'); if (row.dataset.due || !hs) return; row.dataset.due = '1';
             const del = row.querySelector('.delete-loan-btn'); const s = S(); if (!del || !s) return;
             const l = (s.loans || []).find(x => String(x.id) === del.dataset.id); if (!l) return;
             const next = l.dueDate ? current(loanRem(l)) || l.dueDate : ''; const d = daysTo(next); const manage = can('loansManage');
             if (!manage && !l.dueDate) return;
-            const b = document.createElement('button'); b.className = 'fbtn'; b.style.margin = '6px 0 0'; b.dataset.fa = 'loan-due'; b.dataset.id = l.id;
-            b.textContent = l.dueDate ? '📅 ' + niceDate(next) + (d != null && d < 0 ? ' (overdue)' : '') : '⏰ Set reminder';
+            const b = document.createElement('button'); b.className = 'fbtn'; b.dataset.fa = 'loan-due'; b.dataset.id = l.id;
+            b.textContent = l.dueDate ? '⏰ ' + niceDate(next) + (d != null && d < 0 ? ' (overdue)' : '') : '⏰';
             if (!manage) b.disabled = true;
-            const first = row.querySelector('div'); if (first) first.appendChild(b);
+            hs.appendChild(b);
         });
     }
     function loanDueForm(l) {

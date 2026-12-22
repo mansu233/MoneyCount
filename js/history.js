@@ -43,17 +43,17 @@
             '<div style="text-align:right"><b style="' + (r.kind === 'open' ? '' : r.kind === 'interest' ? OUT : IN) + '">' + (r.sign ? r.sign : '') + esc(money(r.amt)) + '</b><div class="sub-text" style="font-size:.75rem">Balance ' + esc(money(r.bal)) + '</div>' +
             (manage && r.kind !== 'open' ? '<button class="fbtn" style="margin:4px 4px 0 0" data-hf="edit-lentry" data-id="' + l.id + '" data-eid="' + r.id + '">✏️</button><button class="fbtn bad" style="margin-top:4px" data-hf="del-loan" data-id="' + l.id + '" data-eid="' + r.id + '">✕</button>' : '') + '</div></div>').join('');
         sheet(l.name + ' · ' + (l.type === 'taken' ? 'Loan taken' : 'Loan given'),
-            '<div class="hf-sum"><div><small>Original</small><b>' + esc(money(st.orig)) + '</b></div><div><small>Paid</small><b style="' + IN + '">' + esc(money(st.paid)) + '</b></div><div><small>Remaining</small><b style="color:#00e5ff">' + esc(money(st.rem)) + '</b></div></div>' +
+            '<div class="hf-sum"><div><small>Original</small><b>' + esc(money(st.orig)) + '</b></div><div><small>' + (l.type === 'given' ? 'Received' : 'Paid') + '</small><b style="' + IN + '">' + esc(money(st.paid)) + '</b></div><div><small>Remaining</small><b style="color:#00e5ff">' + esc(money(st.rem)) + '</b></div></div>' +
             '<div class="hs-bar"><i style="width:' + pct + '%"></i></div><div class="sub-text" style="margin-bottom:8px">' + pct + '% paid' + (st.interest ? ' · interest added ' + esc(money(st.interest)) : '') + (l.interestRate ? ' · ' + esc(l.interestRate) + '% per year' : '') + (l.dueDate ? ' · due ' + esc(nice(l.dueDate)) : '') + '</div>' +
-            shareBtn('loan', l.id) + (manage ? '<button class="fbtn" style="margin:0 0 8px" data-hf="edit-loan" data-id="' + l.id + '">✏️ Edit loan</button> ' : '') + (manage && st.rem > 0 ? '<button class="bw-btn" data-hf="pay" data-id="' + l.id + '">+ Add payment</button>' : '') + rows);
+            shareBtn('loan', l.id) + (manage ? '<button class="fbtn" style="margin:0 0 8px" data-hf="edit-loan" data-id="' + l.id + '">✏️ Edit loan</button> ' : '') + (manage && st.rem > 0 ? '<button class="bw-btn" data-hf="pay" data-id="' + l.id + '">' + (l.type === 'given' ? '+ Add received' : '+ Add paid') + '</button>' : '') + rows);
     }
     function payForm(l) {
         const st = loanStats(l);
-        sheet('Add payment · ' + l.name, '<div class="fform"><div class="sub-text">Remaining balance: <b>' + esc(money(st.rem)) + '</b></div>' +
+        sheet((l.type === 'given' ? 'Payment received · ' : 'Payment made · ') + l.name, '<div class="fform"><div class="sub-text">Remaining balance: <b>' + esc(money(st.rem)) + '</b></div>' +
             '<label>Amount</label><input id="hp-amt" type="number" inputmode="decimal" placeholder="0.00">' +
             '<label>Date</label><input id="hp-date" type="date" value="' + iso() + '">' +
             '<label>Note (optional)</label><input id="hp-note" placeholder="e.g. Cash, Bank transfer, Monthly EMI">' +
-            '<button class="bw-btn" data-hf="save-pay" data-id="' + l.id + '">Save payment</button><button class="bw-btn outline" data-hf="back-loan" data-id="' + l.id + '">Cancel</button></div>');
+            '<button class="bw-btn" data-hf="save-pay" data-id="' + l.id + '">' + (l.type === 'given' ? 'Save received' : 'Save payment') + '</button><button class="bw-btn outline" data-hf="back-loan" data-id="' + l.id + '">Cancel</button></div>');
     }
 
     // ---------- wealth ----------
@@ -225,7 +225,7 @@
             const b = row.querySelector('.delete-loan-btn'); const l = b && findLoan(b.dataset.id); const head = row.querySelector(':scope > div'); if (!l || !head) return;
             row.dataset.hs = '1'; const st = loanStats(l), pct = Math.min(100, Math.round(st.paid / Math.max(1, st.orig + st.interest) * 100));
             const d = document.createElement('div'); d.className = 'hs';
-            d.innerHTML = 'Original <b>' + esc(money(st.orig)) + '</b> · Paid <b style="' + IN + '">' + esc(money(st.paid)) + '</b> · Remaining <b style="color:#00e5ff">' + esc(money(st.rem)) + '</b><div class="hs-bar"><i style="width:' + pct + '%"></i></div>' +
+            d.innerHTML = 'Original <b>' + esc(money(st.orig)) + '</b> · ' + (l.type === 'given' ? 'Received' : 'Paid') + ' <b style="' + IN + '">' + esc(money(st.paid)) + '</b> · Remaining <b style="color:#00e5ff">' + esc(money(st.rem)) + '</b><div class="hs-bar"><i style="width:' + pct + '%"></i></div>' +
                 '<button class="fbtn" data-hf="loan" data-id="' + l.id + '">Full history (' + (1 + (l.history || []).length) + ')</button> ' + (can('loansManage') ? '<button class="fbtn" data-hf="edit-loan" data-id="' + l.id + '">✏️ Edit</button>' : '');
             head.insertAdjacentElement('afterend', d);
         });

@@ -619,13 +619,12 @@ function renderLoansList(containerId, limit) {
         return `
             <div class="list-item" style="padding: 8px 0; border-bottom: 1px solid #eee;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <strong>${l.name}</strong> <span style="font-size:0.8em; color:#666;">(${l.type}${interestText})</span>${l.dateAdded ? ` <span style="font-size:0.75em; color:#888;">(Since: ${formatDateNice(l.dateAdded)})</span>` : ''}<br>
-                        <span style="font-size:0.85em;">Remaining: <strong>${formatMoney(currentAmount)}</strong></span>
+                    <div style="flex:1; min-width:0;">
+                        <strong>${l.name}</strong> <span style="font-size:0.8em; font-weight:bold; color:${l.type === 'given' ? '#39ff78' : '#ffb020'};">(${l.type === 'given' ? 'Given' : 'Taken'}${interestText})</span>${l.dateAdded ? ` <span style="font-size:0.75em; color:#888;">(Since: ${formatDayMD(l.dateAdded)})</span>` : ''}
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <button class="pay-loan-btn" data-id="${l.id}" style="background:#f4f4f4; border:1px solid #000; padding: 3px 6px; cursor:pointer; font-size:0.8em;">+ Payment</button>
-                        <button class="delete-loan-btn" data-id="${l.id}" style="background:none; border:1px solid #000; padding: 2px 6px; cursor:pointer;" title="Delete entire loan">×</button>
+                        <button class="pay-loan-btn fbtn ${l.type === 'given' ? 'ok' : ''}" data-id="${l.id}">${l.type === 'given' ? '+ Received' : '+ Paid'}</button>
+                        <button class="delete-loan-btn" data-id="${l.id}" style="background:none; border:1px solid #ff5c7a; color:#ff5c7a; padding: 2px 8px; margin-left:10px; cursor:pointer;" title="Delete entire loan">×</button>
                     </div>
                 </div>
                 ${historyHtml}
