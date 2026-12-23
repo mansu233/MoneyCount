@@ -248,6 +248,7 @@
             <div class="inline-actions">
                 <button class="bw-btn" data-modal="add-account-modal">+ Add Account</button>
             </div>
+            <div id="people-host"></div>
         </main>
 
         <!-- ==================== INSIGHTS PAGE ==================== -->
@@ -409,6 +410,8 @@
             <input type="number" id="loan-amount" placeholder="Total Amount">
             <label class="form-label" style="margin-top:8px; display:block;">Loan Date:</label>
             <input type="date" id="loan-date" style="width:100%; margin-bottom:8px;">
+            <label class="form-label" style="display:block;">Picture (person or bank):</label>
+            <select id="loan-emoji" style="width:100%; margin-bottom:8px; padding:6px;"><option>👤</option><option>👨</option><option>👩</option><option>🧑‍💼</option><option>🏦</option><option>🏪</option><option>🏢</option><option>🤝</option></select>
             <select id="loan-type" style="width:100%; margin-bottom:8px; padding:6px;">
                 <option value="given">Loan Given (Receivable)</option>
                 <option value="taken">Loan Taken (Liability)</option>
@@ -539,6 +542,7 @@
     <script src="js/screens.js"></script>
     <script src="js/summary.js"></script>
     <script src="js/autolock.js"></script>
+    <script src="js/people.js"></script>
     <script src="js/today.js"></script>
     <script src="js/features.js"></script>
     <script src="js/notices.js"></script>

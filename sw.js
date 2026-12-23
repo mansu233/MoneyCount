@@ -30,6 +30,7 @@ const PRECACHE_URLS = [
   './js/features.js',
   './js/summary.js',
   './js/autolock.js',
+  './js/people.js',
   './js/today.js',
   './js/notices.js',
   './js/history.js',

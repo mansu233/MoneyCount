@@ -620,7 +620,7 @@ function renderLoansList(containerId, limit) {
             <div class="list-item" style="padding: 8px 0; border-bottom: 1px solid #eee;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <div style="flex:1; min-width:0;">
-                        <strong>${l.name}</strong> <span style="font-size:0.8em; font-weight:bold; color:${l.type === 'given' ? '#39ff78' : '#ffb020'};">(${l.type === 'given' ? 'Given' : 'Taken'}${interestText})</span>${l.dateAdded ? ` <span style="font-size:0.75em; color:#888;">(Since: ${formatDayMD(l.dateAdded)})</span>` : ''}
+                        <strong>${l.emoji || '👤'} ${l.name}</strong> <span style="font-size:0.8em; font-weight:bold; color:${l.type === 'given' ? '#39ff78' : '#ffb020'};">(${l.type === 'given' ? 'Given' : 'Taken'}${interestText})</span>${l.dateAdded ? ` <span style="font-size:0.75em; color:#888;">(Since: ${formatDayMD(l.dateAdded)})</span>` : ''}
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
                         <button class="pay-loan-btn fbtn ${l.type === 'given' ? 'ok' : ''}" data-id="${l.id}">${l.type === 'given' ? '+ Received' : '+ Paid'}</button>
@@ -1397,6 +1397,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const dateAdded = dateInputVal || toISODate(new Date());
 
             state.loans.push({ 
+                emoji: document.getElementById('loan-emoji')?.value || '👤',
                 id: Date.now(), 
                 name, 
                 originalAmount: amount, 

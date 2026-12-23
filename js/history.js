@@ -171,7 +171,7 @@
             if (!name || !(amt > 0)) { alert('Please enter a name and a valid original amount.'); return; }
             const rem = r2(amt + st.interest - st.paid);
             if (rem < 0) { alert('The original amount is too low: the payments already made are more than this.'); return; }
-            l.name = name; l.type = $('el-type').value; l.originalAmount = amt; l.amount = rem; l.interestRate = Number($('el-rate').value) || 0;
+            l.name = name; l.emoji = $('el-emoji').value; l.type = $('el-type').value; l.originalAmount = amt; l.amount = rem; l.interestRate = Number($('el-rate').value) || 0;
             l.dateAdded = $('el-date').value || l.dateAdded; if ($('el-due').value) l.dueDate = $('el-due').value; else delete l.dueDate;
             saveState(); redraw(); loanPanel(l);
         } else if (act === 'save-asset') {
@@ -250,6 +250,7 @@
     function editLoanForm(l) {
         const st = loanStats(l);
         sheet('Edit loan · ' + l.name, '<div class="fform"><label>Name / person</label><input id="el-name" value="' + esc(l.name) + '">' +
+            '<label>Picture (person or bank)</label><select id="el-emoji" style="width:100%;padding:10px;font-family:inherit">' + ['👤', '👨', '👩', '🧑‍💼', '🏦', '🏪', '🏢', '🤝'].map(e => '<option' + ((l.emoji || '👤') === e ? ' selected' : '') + '>' + e + '</option>').join('') + '</select>' +
             '<label>Type</label><select id="el-type" style="width:100%;padding:10px;font-family:inherit"><option value="taken"' + (l.type === 'taken' ? ' selected' : '') + '>Loan taken (I owe)</option><option value="given"' + (l.type === 'given' ? ' selected' : '') + '>Loan given (owed to me)</option></select>' +
             '<label>Original amount</label><input id="el-amt" type="number" inputmode="decimal" value="' + esc(st.orig) + '">' +
             '<label>Annual interest % (0 = none; only affects future months)</label><input id="el-rate" type="number" inputmode="decimal" step="0.01" value="' + esc(l.interestRate || 0) + '">' +
